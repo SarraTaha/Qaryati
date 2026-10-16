@@ -13,4 +13,5 @@ export const environmentValidationSchema = Joi.object({
   DATABASE_NAME: Joi.string().default('qaryati'),
   DATABASE_USER: Joi.string().default('qaryati'),
   DATABASE_PASSWORD: Joi.string().min(8).default('change-me'),
+  DATABASE_POOL_SIZE: Joi.number().integer().min(1).max(50).default(10),
 });

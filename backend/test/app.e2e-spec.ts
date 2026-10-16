@@ -29,6 +29,7 @@ describe('Health endpoint (e2e)', () => {
         expect(body).toMatchObject({
           status: 'ok',
           service: 'qaryati-api',
+          database: 'up',
         });
       });
   });

@@ -1,0 +1,17 @@
+import 'dotenv/config';
+import { DataSource } from 'typeorm';
+import { Role } from '../identity/entities/role.entity';
+import { UserRole } from '../identity/entities/user-role.entity';
+import { User } from '../identity/entities/user.entity';
+
+export default new DataSource({
+  type: 'postgres',
+  host: process.env.DATABASE_HOST ?? 'localhost',
+  port: Number(process.env.DATABASE_PORT ?? 5432),
+  database: process.env.DATABASE_NAME ?? 'qaryati',
+  username: process.env.DATABASE_USER ?? 'qaryati',
+  password: process.env.DATABASE_PASSWORD ?? 'change-me',
+  entities: [User, Role, UserRole],
+  migrations: [`${__dirname}/migrations/*{.ts,.js}`],
+  synchronize: false,
+});

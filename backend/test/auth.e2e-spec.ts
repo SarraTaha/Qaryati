@@ -67,6 +67,17 @@ describe('Authentication (e2e)', () => {
     expect(response.text).not.toContain(password);
   });
 
+  it('rejects a weak registration password', async () => {
+    await request(app.getHttpServer() as Server)
+      .post('/api/v1/auth/register')
+      .send({
+        email: `weak.${email}`,
+        fullName: 'Weak Password',
+        password: 'password',
+      })
+      .expect(400);
+  });
+
   it('rejects a duplicate email regardless of case', async () => {
     await request(app.getHttpServer() as Server)
       .post('/api/v1/auth/register')

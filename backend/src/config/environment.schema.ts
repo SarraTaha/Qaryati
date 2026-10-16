@@ -1,0 +1,16 @@
+import Joi from 'joi';
+
+export const environmentValidationSchema = Joi.object({
+  NODE_ENV: Joi.string()
+    .valid('development', 'test', 'production')
+    .default('development'),
+  PORT: Joi.number().port().default(3000),
+  API_PREFIX: Joi.string().default('api'),
+  API_VERSION: Joi.string().default('1'),
+  FRONTEND_ORIGIN: Joi.string().uri().default('http://localhost:5173'),
+  DATABASE_HOST: Joi.string().default('localhost'),
+  DATABASE_PORT: Joi.number().port().default(5432),
+  DATABASE_NAME: Joi.string().default('qaryati'),
+  DATABASE_USER: Joi.string().default('qaryati'),
+  DATABASE_PASSWORD: Joi.string().min(8).default('change-me'),
+});

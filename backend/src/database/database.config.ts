@@ -3,6 +3,7 @@ import type { PostgresConnectionOptions } from 'typeorm/driver/postgres/Postgres
 import { Role } from '../identity/entities/role.entity';
 import { UserRole } from '../identity/entities/user-role.entity';
 import { User } from '../identity/entities/user.entity';
+import { RefreshToken } from '../auth/entities/refresh-token.entity';
 
 export function createDatabaseOptions(
   configService: ConfigService,
@@ -14,7 +15,7 @@ export function createDatabaseOptions(
     database: configService.getOrThrow<string>('DATABASE_NAME'),
     username: configService.getOrThrow<string>('DATABASE_USER'),
     password: configService.getOrThrow<string>('DATABASE_PASSWORD'),
-    entities: [User, Role, UserRole],
+    entities: [User, Role, UserRole, RefreshToken],
     migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     synchronize: false,
     migrationsRun: false,

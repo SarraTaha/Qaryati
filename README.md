@@ -79,6 +79,15 @@ chore: configure Docker Compose
 perf: add village search index
 ```
 
+## Team
+
+| Member | GitHub account |
+|---|---|
+| Sarra Taha | [@SarraTaha](https://github.com/SarraTaha) |
+| Marah | [@Marah30](https://github.com/Marah30) |
+| Shireen Fathi | [@s12323530-source](https://github.com/s12323530-source) |
+| Afnan Issam Farouq Ratroot | GitHub username to be confirmed |
+
 ## Initial delivery roadmap
 
 1. Requirements, architecture, ERD, ADRs, and repository rules.

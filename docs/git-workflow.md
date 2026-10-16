@@ -81,9 +81,9 @@ Ownership coordinates work but does not create silos. Each member reviews anothe
 
 | Workstream | Primary owner | Review partner |
 |---|---|---|
-| Platform, authentication, security, Docker, CI | Member 1 | Member 4 |
-| Village identity, geography, search, geocoding | Member 2 | Member 1 |
-| Population, sources, verification, audit | Member 3 | Member 2 |
-| History, heritage, landmarks, economy, facilities, frontend integration | Member 4 | Member 3 |
+| Platform, authentication, security, Docker, CI | Sarra Taha (`@SarraTaha`) | Afnan |
+| Village identity, geography, search, geocoding | Marah (`@Marah30`) | Sarra |
+| Population, sources, verification, audit | Shireen Fathi (`@s12323530-source`) | Marah |
+| History, heritage, landmarks, economy, facilities, frontend integration | Afnan Issam Farouq Ratroot | Shireen |
 
 Testing, documentation, performance work, and final integration are shared responsibilities.

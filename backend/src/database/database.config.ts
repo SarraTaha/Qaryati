@@ -1,0 +1,27 @@
+import type { ConfigService } from '@nestjs/config';
+import type { PostgresConnectionOptions } from 'typeorm/driver/postgres/PostgresConnectionOptions';
+import { Role } from '../identity/entities/role.entity';
+import { UserRole } from '../identity/entities/user-role.entity';
+import { User } from '../identity/entities/user.entity';
+
+export function createDatabaseOptions(
+  configService: ConfigService,
+): PostgresConnectionOptions {
+  return {
+    type: 'postgres',
+    host: configService.getOrThrow<string>('DATABASE_HOST'),
+    port: configService.getOrThrow<number>('DATABASE_PORT'),
+    database: configService.getOrThrow<string>('DATABASE_NAME'),
+    username: configService.getOrThrow<string>('DATABASE_USER'),
+    password: configService.getOrThrow<string>('DATABASE_PASSWORD'),
+    entities: [User, Role, UserRole],
+    migrations: [`${__dirname}/migrations/*{.ts,.js}`],
+    synchronize: false,
+    migrationsRun: false,
+    extra: {
+      max: configService.getOrThrow<number>('DATABASE_POOL_SIZE'),
+      connectionTimeoutMillis: 5_000,
+      idleTimeoutMillis: 30_000,
+    },
+  };
+}

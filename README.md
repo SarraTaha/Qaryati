@@ -50,6 +50,45 @@ Qaryati/
 
 See [Architecture](docs/architecture.md), [Requirements](docs/requirements.md), and [Git Workflow](docs/git-workflow.md).
 
+## Local development
+
+### Prerequisites
+
+- Node.js 22 or newer
+- pnpm
+- Docker Desktop with the Docker Engine running
+
+### Start the database and backend
+
+```powershell
+pnpm install
+docker compose up -d postgres
+Copy-Item backend/.env.example backend/.env
+pnpm --filter @qaryati/backend migration:run
+pnpm --filter @qaryati/backend dev
+```
+
+The migration command creates the database schema and records the applied
+version. It is safe to run again because TypeORM only applies migrations that
+have not already been recorded.
+
+After the backend starts:
+
+- Health check: `http://localhost:3000/api/v1/health`
+- Swagger API documentation: `http://localhost:3000/api/docs`
+
+Useful database commands:
+
+```bash
+pnpm --filter @qaryati/backend migration:show
+pnpm --filter @qaryati/backend migration:revert
+docker compose stop postgres
+```
+
+`migration:revert` removes the latest migration and should only be used for
+local development. Never use it against shared or production data without an
+explicit recovery plan.
+
 ## Team workflow
 
 - `main` contains stable, submission-ready code.
@@ -100,4 +139,4 @@ perf: add village search index
 
 ## Status
 
-Project foundation in progress. Application setup begins after the foundation Pull Request is reviewed and approved.
+Project foundation and full-stack bootstrap are complete. Database and identity foundations are in progress.

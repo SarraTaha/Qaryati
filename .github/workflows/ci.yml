@@ -13,6 +13,27 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: qaryati
+          POSTGRES_USER: qaryati
+          POSTGRES_PASSWORD: change-me
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qaryati -d qaryati"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_HOST: localhost
+      DATABASE_PORT: 5432
+      DATABASE_NAME: qaryati
+      DATABASE_USER: qaryati
+      DATABASE_PASSWORD: change-me
+      DATABASE_POOL_SIZE: 5
 
     steps:
       - name: Check out repository
@@ -37,6 +58,9 @@ jobs:
 
       - name: Run unit tests
         run: pnpm test
+
+      - name: Apply database migrations
+        run: pnpm --dir backend migration:run
 
       - name: Run backend end-to-end tests
         run: pnpm --dir backend test:e2e

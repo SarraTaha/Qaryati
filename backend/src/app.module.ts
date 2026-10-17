@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { HealthModule } from './health/health.module';
 import { environmentValidationSchema } from './config/environment.schema';
+import { DatabaseModule } from './database/database.module';
 
 @Module({
   imports: [
@@ -10,6 +11,7 @@ import { environmentValidationSchema } from './config/environment.schema';
       cache: true,
       validationSchema: environmentValidationSchema,
     }),
+    DatabaseModule,
     HealthModule,
   ],
 })

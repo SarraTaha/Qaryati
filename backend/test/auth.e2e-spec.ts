@@ -22,6 +22,7 @@ describe('Authentication (e2e)', () => {
   let dataSource: DataSource;
   const email = `afnan.auth.${Date.now()}@example.com`;
   const managedEmail = `managed.auth.${Date.now()}@example.com`;
+  const concurrentEmail = `concurrent.auth.${Date.now()}@example.com`;
   const password = 'StrongPass123!';
 
   beforeAll(async () => {
@@ -43,8 +44,14 @@ describe('Authentication (e2e)', () => {
   });
 
   afterAll(async () => {
+    await dataSource.query(
+      `DELETE FROM audit_logs
+       WHERE actor_user_id IN (SELECT id FROM users WHERE email = ANY($1))
+          OR target_user_id IN (SELECT id FROM users WHERE email = ANY($1))`,
+      [[email, managedEmail, concurrentEmail]],
+    );
     await dataSource.query('DELETE FROM users WHERE email = ANY($1)', [
-      [email, managedEmail],
+      [email, managedEmail, concurrentEmail],
     ]);
     await app.close();
   });
@@ -83,6 +90,21 @@ describe('Authentication (e2e)', () => {
       .post('/api/v1/auth/register')
       .send({ email: email.toUpperCase(), fullName: 'Duplicate', password })
       .expect(409);
+  });
+
+  it('returns one conflict when duplicate registrations race', async () => {
+    const attempts = await Promise.all([
+      request(app.getHttpServer() as Server)
+        .post('/api/v1/auth/register')
+        .send({ email: concurrentEmail, fullName: 'Concurrent One', password }),
+      request(app.getHttpServer() as Server)
+        .post('/api/v1/auth/register')
+        .send({ email: concurrentEmail, fullName: 'Concurrent Two', password }),
+    ]);
+
+    expect(attempts.map((attempt) => attempt.status).sort()).toEqual([
+      201, 409,
+    ]);
   });
 
   it('rejects an incorrect password', async () => {
@@ -162,10 +184,33 @@ describe('Authentication (e2e)', () => {
     expect(admin.user.roles).toContain('ADMIN');
 
     const usersResponse = await request(app.getHttpServer() as Server)
-      .get('/api/v1/users')
+      .get(
+        '/api/v1/users?page=1&limit=2&search=Managed&role=VIEWER&isActive=true',
+      )
       .set('Authorization', `Bearer ${admin.accessToken}`)
       .expect(200);
     expect(usersResponse.text).not.toContain('passwordHash');
+    expect(usersResponse.body).toMatchObject({
+      meta: { page: 1, limit: 2 },
+    });
+    expect(
+      Array.isArray((usersResponse.body as { data: unknown[] }).data),
+    ).toBe(true);
+    expect(
+      (usersResponse.body as { data: AuthBody['user'][] }).data[0]?.id,
+    ).toBe(viewer.user.id);
+
+    await request(app.getHttpServer() as Server)
+      .patch('/api/v1/users/not-a-number/status')
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .send({ isActive: false })
+      .expect(400);
+
+    await request(app.getHttpServer() as Server)
+      .patch('/api/v1/users/900719925474099312345/status')
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .send({ isActive: false })
+      .expect(400);
 
     const assignedResponse = await request(app.getHttpServer() as Server)
       .put(`/api/v1/users/${viewer.user.id}/roles/EDITOR`)
@@ -174,6 +219,28 @@ describe('Authentication (e2e)', () => {
     expect((assignedResponse.body as AuthBody['user']).roles).toContain(
       'EDITOR',
     );
+
+    await dataSource.query(
+      `DELETE FROM user_roles
+       WHERE user_id = $1
+       AND role_id = (SELECT id FROM roles WHERE name = 'ADMIN')`,
+      [admin.user.id],
+    );
+    await request(app.getHttpServer() as Server)
+      .get('/api/v1/users')
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .expect(403);
+    await dataSource.query(
+      `INSERT INTO user_roles (user_id, role_id)
+       SELECT $1, id FROM roles WHERE name = 'ADMIN'
+       ON CONFLICT DO NOTHING`,
+      [admin.user.id],
+    );
+
+    await request(app.getHttpServer() as Server)
+      .delete(`/api/v1/users/${viewer.user.id}/roles/EDITOR`)
+      .set('Authorization', `Bearer ${admin.accessToken}`)
+      .expect(200);
 
     await request(app.getHttpServer() as Server)
       .patch(`/api/v1/users/${viewer.user.id}/status`)
@@ -185,8 +252,27 @@ describe('Authentication (e2e)', () => {
       });
 
     await request(app.getHttpServer() as Server)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${viewer.accessToken}`)
+      .expect(401);
+
+    await request(app.getHttpServer() as Server)
       .post('/api/v1/auth/login')
       .send({ email: managedEmail, password })
       .expect(401);
+
+    const auditRows = await dataSource.query<{ action: string }[]>(
+      `SELECT action FROM audit_logs
+       WHERE actor_user_id = $1 AND target_user_id = $2
+       ORDER BY created_at`,
+      [admin.user.id, viewer.user.id],
+    );
+    expect(auditRows.map((row) => row.action)).toEqual(
+      expect.arrayContaining([
+        'USER_ROLE_ASSIGNED',
+        'USER_ROLE_REMOVED',
+        'USER_STATUS_CHANGED',
+      ]),
+    );
   });
 });

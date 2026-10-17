@@ -13,6 +13,7 @@ export interface PublicUser {
   email: string;
   fullName: string;
   roles: RoleName[];
+  isActive: boolean;
 }
 
 export interface AuthResponse {

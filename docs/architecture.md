@@ -96,6 +96,26 @@ Redis is not part of the initial architecture. It may be introduced only when me
 
 ## Quality attributes
 
+## Implemented foundation status
+
+The authentication and user-management foundation currently implements:
+
+- Runtime lookup of the active user and current roles on every authenticated
+  request. JWT role claims are not trusted as the current authorization state.
+- Paginated user listing with search, role, and active-status filters.
+- Per-route rate limits on registration and login, backed by in-memory state for
+  the initial single-backend deployment.
+- Transactional audit records for user status and role changes.
+- Correlation IDs and a consistent HTTP error response containing status,
+  message, path, timestamp, and correlation ID.
+- Automatic migrations during Docker backend startup and frozen-lockfile image
+  builds.
+
+Rate-limit state is intentionally process-local while Qaryati runs as one
+backend instance. A shared store such as Redis is planned only if the system is
+scaled to multiple backend replicas. The remaining business modules shown in
+the target architecture are planned work and are not yet implemented.
+
 ### Maintainability
 
 Clear module ownership, TypeScript types, DTOs, migrations, automated tests, and ADRs keep changes understandable.

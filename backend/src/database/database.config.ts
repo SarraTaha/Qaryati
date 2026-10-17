@@ -5,6 +5,8 @@ import { UserRole } from '../identity/entities/user-role.entity';
 import { User } from '../identity/entities/user.entity';
 import { RefreshToken } from '../auth/entities/refresh-token.entity';
 import { AuditLog } from '../identity/entities/audit-log.entity';
+import { Governorate } from '../governorates/entities/governorate.entity';
+import { Village } from '../villages/entities/village.entity';
 
 export function createDatabaseOptions(
   configService: ConfigService,
@@ -16,7 +18,15 @@ export function createDatabaseOptions(
     database: configService.getOrThrow<string>('DATABASE_NAME'),
     username: configService.getOrThrow<string>('DATABASE_USER'),
     password: configService.getOrThrow<string>('DATABASE_PASSWORD'),
-    entities: [User, Role, UserRole, RefreshToken, AuditLog],
+    entities: [
+      User,
+      Role,
+      UserRole,
+      RefreshToken,
+      AuditLog,
+      Governorate,
+      Village,
+    ],
     migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     synchronize: false,
     migrationsRun: false,

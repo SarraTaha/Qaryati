@@ -5,6 +5,8 @@ import { UserRole } from '../identity/entities/user-role.entity';
 import { User } from '../identity/entities/user.entity';
 import { RefreshToken } from '../auth/entities/refresh-token.entity';
 import { AuditLog } from '../identity/entities/audit-log.entity';
+import { Governorate } from '../governorates/entities/governorate.entity';
+import { Village } from '../villages/entities/village.entity';
 
 export default new DataSource({
   type: 'postgres',
@@ -13,7 +15,7 @@ export default new DataSource({
   database: process.env.DATABASE_NAME ?? 'qaryati',
   username: process.env.DATABASE_USER ?? 'qaryati',
   password: process.env.DATABASE_PASSWORD ?? 'change-me',
-  entities: [User, Role, UserRole, RefreshToken, AuditLog],
+  entities: [User, Role, UserRole, RefreshToken, AuditLog, Governorate, Village],
   migrations: [`${__dirname}/migrations/*{.ts,.js}`],
   synchronize: false,
 });

@@ -6,6 +6,9 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import type { PublicUser } from '../auth/auth.types';
+import type { PaginatedUsersResponseDto } from '../common/dto/api-response.dto';
+import type { ListUsersQueryDto } from './dto/list-users-query.dto';
+import { AuditAction, AuditLog } from './entities/audit-log.entity';
 import { Role, RoleName } from './entities/role.entity';
 import { UserRole } from './entities/user-role.entity';
 import { User } from './entities/user.entity';
@@ -17,17 +20,51 @@ export class UsersService {
     private readonly usersRepository: Repository<User>,
     @InjectRepository(Role)
     private readonly rolesRepository: Repository<Role>,
-    @InjectRepository(UserRole)
-    private readonly userRolesRepository: Repository<UserRole>,
     private readonly dataSource: DataSource,
   ) {}
 
-  async findAll(): Promise<PublicUser[]> {
-    const users = await this.usersRepository.find({
-      relations: { userRoles: { role: true } },
-      order: { createdAt: 'DESC' },
-    });
-    return users.map((user) => this.toPublicUser(user));
+  async findAll(query: ListUsersQueryDto): Promise<PaginatedUsersResponseDto> {
+    const builder = this.usersRepository
+      .createQueryBuilder('user')
+      .leftJoinAndSelect('user.userRoles', 'userRole')
+      .leftJoinAndSelect('userRole.role', 'role')
+      .orderBy('user.createdAt', 'DESC')
+      .skip((query.page - 1) * query.limit)
+      .take(query.limit);
+
+    const search = query.search?.trim();
+    if (search) {
+      builder.andWhere(
+        '(user.email ILIKE :search OR user.fullName ILIKE :search)',
+        { search: `%${search}%` },
+      );
+    }
+    if (query.isActive !== undefined) {
+      builder.andWhere('user.isActive = :isActive', {
+        isActive: query.isActive,
+      });
+    }
+    if (query.role) {
+      builder.andWhere(
+        `EXISTS (
+          SELECT 1 FROM user_roles filtered_user_role
+          JOIN roles filtered_role ON filtered_role.id = filtered_user_role.role_id
+          WHERE filtered_user_role.user_id = user.id AND filtered_role.name = :role
+        )`,
+        { role: query.role },
+      );
+    }
+
+    const [users, total] = await builder.getManyAndCount();
+    return {
+      data: users.map((user) => this.toPublicUser(user)),
+      meta: {
+        page: query.page,
+        limit: query.limit,
+        total,
+        totalPages: Math.ceil(total / query.limit),
+      },
+    };
   }
 
   async setStatus(
@@ -40,10 +77,25 @@ export class UsersService {
         'Administrators cannot deactivate themselves',
       );
     }
-    const user = await this.findUserOrFail(targetUserId);
-    user.isActive = isActive;
-    await this.usersRepository.save(user);
-    return this.toPublicUser(user);
+    await this.dataSource.transaction(async (manager) => {
+      const user = await manager.findOneBy(User, { id: targetUserId });
+      if (!user) throw new NotFoundException('User not found');
+      const previousIsActive = user.isActive;
+      user.isActive = isActive;
+      await manager.save(User, user);
+      if (previousIsActive !== isActive) {
+        await manager.save(
+          AuditLog,
+          manager.create(AuditLog, {
+            actorUserId,
+            targetUserId,
+            action: AuditAction.UserStatusChanged,
+            details: { from: previousIsActive, to: isActive },
+          }),
+        );
+      }
+    });
+    return this.toPublicUser(await this.findUserOrFail(targetUserId));
   }
 
   async assignRole(
@@ -70,6 +122,15 @@ export class UsersService {
             assignedById: actorUserId,
           }),
         );
+        await manager.save(
+          AuditLog,
+          manager.create(AuditLog, {
+            actorUserId,
+            targetUserId,
+            action: AuditAction.UserRoleAssigned,
+            details: { role: roleName },
+          }),
+        );
       }
     });
     return this.findUserOrFail(targetUserId).then((user) =>
@@ -91,9 +152,24 @@ export class UsersService {
         'Administrators cannot remove their own admin role',
       );
     }
-    await this.userRolesRepository.delete({
-      userId: targetUserId,
-      roleId: role.id,
+    await this.dataSource.transaction(async (manager) => {
+      const user = await manager.findOneBy(User, { id: targetUserId });
+      if (!user) throw new NotFoundException('User not found');
+      const result = await manager.delete(UserRole, {
+        userId: targetUserId,
+        roleId: role.id,
+      });
+      if (result.affected) {
+        await manager.save(
+          AuditLog,
+          manager.create(AuditLog, {
+            actorUserId,
+            targetUserId,
+            action: AuditAction.UserRoleRemoved,
+            details: { role: roleName },
+          }),
+        );
+      }
     });
     return this.findUserOrFail(targetUserId).then((user) =>
       this.toPublicUser(user),
@@ -117,6 +193,7 @@ export class UsersService {
       email: user.email,
       fullName: user.fullName,
       roles: user.userRoles.map((userRole) => userRole.role.name),
+      isActive: user.isActive,
     };
   }
 }

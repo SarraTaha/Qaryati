@@ -6,6 +6,11 @@ The platform treats every village as a rich domain entity rather than a single t
 
 ## Technology stack
 
+This section records the approved target stack. The authentication, users,
+database, Docker, React shell, tests, and CI foundation are implemented now;
+the village-domain features, mapping, external geocoding, and performance work
+remain later roadmap phases.
+
 ### Backend
 
 - Node.js and TypeScript
@@ -57,6 +62,35 @@ See [Architecture](docs/architecture.md), [Requirements](docs/requirements.md), 
 - Node.js 22 or newer
 - pnpm
 - Docker Desktop with the Docker Engine running
+
+### Start the complete stack with Docker
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build
+```
+
+Replace the placeholder database password and JWT secret in the root `.env`
+before starting the stack. The JWT secret must contain at least 32 characters.
+The `.env` file is local-only and must never be committed.
+
+The backend container waits for PostgreSQL, applies every pending TypeORM
+migration, and then starts the API. This makes a clean Docker volume ready
+without running a separate migration command. Dependency installation inside
+the images uses the committed `pnpm-lock.yaml` with frozen-lockfile mode.
+
+After the stack starts:
+
+- Frontend: `http://localhost:5173`
+- Health check: `http://localhost:3000/api/v1/health`
+- Swagger API documentation: `http://localhost:3000/api/docs`
+
+The administrator user listing is paginated. It accepts `page` and `limit`,
+plus optional `search`, `role`, and `isActive` query parameters. Example:
+
+```text
+GET /api/v1/users?page=1&limit=20&search=afnan&role=VIEWER&isActive=true
+```
 
 ### Start the database and backend
 
@@ -158,4 +192,6 @@ perf: add village search index
 
 ## Status
 
-Project foundation and full-stack bootstrap are complete. Database and identity foundations are in progress.
+Project foundation, full-stack bootstrap, database migrations, authentication,
+authorization, and administrator user management are complete. Village-domain,
+external-integration, verification, and performance phases remain planned.

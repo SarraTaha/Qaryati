@@ -16,7 +16,13 @@ export const environmentValidationSchema = Joi.object({
   DATABASE_POOL_SIZE: Joi.number().integer().min(1).max(50).default(10),
   JWT_ACCESS_SECRET: Joi.string()
     .min(32)
-    .default('development-access-secret-change-before-production'),
+    .when('NODE_ENV', {
+      is: 'production',
+      then: Joi.required(),
+      otherwise: Joi.string().default(
+        'development-access-secret-change-before-production',
+      ),
+    }),
   JWT_ACCESS_TTL: Joi.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: Joi.number().integer().min(1).max(90).default(7),
 });

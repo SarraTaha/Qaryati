@@ -4,6 +4,7 @@ import { Role } from '../identity/entities/role.entity';
 import { UserRole } from '../identity/entities/user-role.entity';
 import { User } from '../identity/entities/user.entity';
 import { RefreshToken } from '../auth/entities/refresh-token.entity';
+import { AuditLog } from '../identity/entities/audit-log.entity';
 
 export default new DataSource({
   type: 'postgres',
@@ -12,7 +13,7 @@ export default new DataSource({
   database: process.env.DATABASE_NAME ?? 'qaryati',
   username: process.env.DATABASE_USER ?? 'qaryati',
   password: process.env.DATABASE_PASSWORD ?? 'change-me',
-  entities: [User, Role, UserRole, RefreshToken],
+  entities: [User, Role, UserRole, RefreshToken, AuditLog],
   migrations: [`${__dirname}/migrations/*{.ts,.js}`],
   synchronize: false,
 });

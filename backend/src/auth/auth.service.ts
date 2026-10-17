@@ -8,7 +8,7 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'node:crypto';
-import { DataSource, IsNull, Repository } from 'typeorm';
+import { DataSource, IsNull, QueryFailedError, Repository } from 'typeorm';
 import { Role, RoleName } from '../identity/entities/role.entity';
 import { UserRole } from '../identity/entities/user-role.entity';
 import { User } from '../identity/entities/user.entity';
@@ -49,27 +49,42 @@ export class AuthService {
       type: argon2.argon2id,
     });
 
-    return this.dataSource.transaction(async (manager) => {
-      const viewerRole = await manager.findOneByOrFail(Role, {
-        name: RoleName.Viewer,
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const viewerRole = await manager.findOneByOrFail(Role, {
+          name: RoleName.Viewer,
+        });
+        const user = await manager.save(
+          User,
+          manager.create(User, {
+            email,
+            fullName: dto.fullName.trim(),
+            passwordHash,
+          }),
+        );
+        await manager.save(
+          UserRole,
+          manager.create(UserRole, {
+            userId: user.id,
+            roleId: viewerRole.id,
+          }),
+        );
+        return this.issueSession(user, [RoleName.Viewer], manager);
       });
-      const user = await manager.save(
-        User,
-        manager.create(User, {
-          email,
-          fullName: dto.fullName.trim(),
-          passwordHash,
-        }),
-      );
-      await manager.save(
-        UserRole,
-        manager.create(UserRole, {
-          userId: user.id,
-          roleId: viewerRole.id,
-        }),
-      );
-      return this.issueSession(user, [RoleName.Viewer], manager);
-    });
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string; constraint?: string }).code ===
+          '23505' &&
+        (error.driverError as { constraint?: string }).constraint ===
+          'uq_users_email_ci'
+      ) {
+        throw new ConflictException(
+          'An account with this email already exists',
+        );
+      }
+      throw error;
+    }
   }
 
   async login(dto: LoginDto): Promise<AuthResponse> {
@@ -195,6 +210,7 @@ export class AuthService {
       email: user.email,
       fullName: user.fullName,
       roles,
+      isActive: user.isActive,
     };
   }
 }

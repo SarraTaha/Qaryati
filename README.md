@@ -77,6 +77,25 @@ After the backend starts:
 - Health check: `http://localhost:3000/api/v1/health`
 - Swagger API documentation: `http://localhost:3000/api/docs`
 
+### Authentication API
+
+| Method | Endpoint | Purpose | Access |
+|---|---|---|---|
+| `POST` | `/api/v1/auth/register` | Create a `VIEWER` account and session | Public |
+| `POST` | `/api/v1/auth/login` | Exchange credentials for access and refresh tokens | Public |
+| `POST` | `/api/v1/auth/refresh` | Rotate a valid refresh token | Public with refresh token |
+| `POST` | `/api/v1/auth/logout` | Revoke a refresh token | Public with refresh token |
+| `GET` | `/api/v1/auth/me` | Return the current user profile | Bearer access token |
+| `GET` | `/api/v1/users` | List users | `ADMIN` |
+| `PATCH` | `/api/v1/users/:id/status` | Activate or deactivate a user | `ADMIN` |
+| `PUT` | `/api/v1/users/:id/roles/:role` | Assign a role | `ADMIN` |
+| `DELETE` | `/api/v1/users/:id/roles/:role` | Remove a role | `ADMIN` |
+
+Passwords are hashed with Argon2id. Refresh tokens are random opaque values;
+only their SHA-256 hashes are stored. Access tokens are short-lived JWTs and
+refresh tokens rotate after every successful refresh. Send an access token as
+`Authorization: Bearer <access-token>` when calling protected endpoints.
+
 Useful database commands:
 
 ```bash

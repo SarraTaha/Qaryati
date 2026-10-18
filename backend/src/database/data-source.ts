@@ -15,7 +15,15 @@ export default new DataSource({
   database: process.env.DATABASE_NAME ?? 'qaryati',
   username: process.env.DATABASE_USER ?? 'qaryati',
   password: process.env.DATABASE_PASSWORD ?? 'change-me',
-  entities: [User, Role, UserRole, RefreshToken, AuditLog, Governorate, Village],
+  entities: [
+    User,
+    Role,
+    UserRole,
+    RefreshToken,
+    AuditLog,
+    Governorate,
+    Village,
+  ],
   migrations: [`${__dirname}/migrations/*{.ts,.js}`],
   synchronize: false,
 });

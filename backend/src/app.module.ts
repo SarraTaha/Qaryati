@@ -7,6 +7,8 @@ import { environmentValidationSchema } from './config/environment.schema';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './identity/users.module';
+import { GovernoratesModule } from './governorates/governorates.module';
+import { VillagesModule } from './villages/villages.module';
 
 @Module({
   imports: [
@@ -20,6 +22,8 @@ import { UsersModule } from './identity/users.module';
     AuthModule,
     UsersModule,
     HealthModule,
+    GovernoratesModule,
+    VillagesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

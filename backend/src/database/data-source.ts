@@ -7,6 +7,7 @@ import { RefreshToken } from '../auth/entities/refresh-token.entity';
 import { AuditLog } from '../identity/entities/audit-log.entity';
 import { Governorate } from '../governorates/entities/governorate.entity';
 import { Village } from '../villages/entities/village.entity';
+import { PopulationRecord } from '../population/population-record.entity';
 
 export default new DataSource({
   type: 'postgres',
@@ -23,6 +24,7 @@ export default new DataSource({
     AuditLog,
     Governorate,
     Village,
+    PopulationRecord,
   ],
   migrations: [`${__dirname}/migrations/*{.ts,.js}`],
   synchronize: false,

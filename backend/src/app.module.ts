@@ -9,6 +9,7 @@ import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './identity/users.module';
 import { GovernoratesModule } from './governorates/governorates.module';
 import { VillagesModule } from './villages/villages.module';
+import { PopulationModule } from './population/population.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { VillagesModule } from './villages/villages.module';
     HealthModule,
     GovernoratesModule,
     VillagesModule,
+    PopulationModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

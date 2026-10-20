@@ -1,4 +1,3 @@
-
 import {
   Check,
   Column,
@@ -13,21 +12,13 @@ import {
 import { Village } from '../villages/entities/village.entity';
 
 @Entity({ name: 'population_records' })
-@Index(
-  'IDX_population_records_village_year',
-  ['villageId', 'referenceYear'],
-)
-
+@Index('IDX_population_records_village_year', ['villageId', 'referenceYear'])
 @Index(
   'uq_population_records_village_year_source',
   ['villageId', 'referenceYear', 'sourceReference'],
   { unique: true },
 )
-
-@Check(
-  'CHK_population_records_population_positive',
-  '"population" > 0',
-)
+@Check('CHK_population_records_population_positive', '"population" > 0')
 @Check(
   'chk_population_records_reference_year',
   '"reference_year" BETWEEN 1800 AND 2100',

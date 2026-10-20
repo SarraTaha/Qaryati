@@ -1,4 +1,3 @@
-
 import {
   ConflictException,
   Injectable,
@@ -52,9 +51,7 @@ export class PopulationService {
         error instanceof QueryFailedError &&
         (error.driverError as { code?: string })?.code === '23505'
       ) {
-        throw new ConflictException(
-          'Population record already exists',
-        );
+        throw new ConflictException('Population record already exists');
       }
 
       throw error;
@@ -79,15 +76,11 @@ export class PopulationService {
     );
   }
 
-  private async checkVillageExists(
-    villageId: string,
-  ): Promise<void> {
+  private async checkVillageExists(villageId: string): Promise<void> {
     const exists = await this.villagesService.existsById(villageId);
 
     if (!exists) {
-      throw new NotFoundException(
-        `Village with id ${villageId} was not found`,
-      );
+      throw new NotFoundException(`Village with id ${villageId} was not found`);
     }
   }
 }

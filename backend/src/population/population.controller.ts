@@ -1,4 +1,3 @@
-
 import {
   Body,
   Controller,
@@ -44,9 +43,7 @@ import { PopulationService } from './population.service';
   description: 'Authentication required.',
 })
 export class PopulationController {
-  constructor(
-    private readonly populationService: PopulationService,
-  ) {}
+  constructor(private readonly populationService: PopulationService) {}
 
   @Post()
   @HttpCode(HttpStatus.CREATED)

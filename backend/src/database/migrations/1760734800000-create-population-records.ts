@@ -1,4 +1,3 @@
-
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class CreatePopulationRecords1760734800000

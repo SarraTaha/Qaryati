@@ -1,4 +1,3 @@
-
 import { ApiProperty } from '@nestjs/swagger';
 import type { PopulationRecord } from '../population-record.entity';
 
@@ -30,9 +29,7 @@ export class PopulationRecordResponseDto {
   @ApiProperty({ type: String, format: 'date-time' })
   updatedAt!: Date;
 
-  static fromEntity(
-    entity: PopulationRecord,
-  ): PopulationRecordResponseDto {
+  static fromEntity(entity: PopulationRecord): PopulationRecordResponseDto {
     const dto = new PopulationRecordResponseDto();
 
     dto.id = entity.id;

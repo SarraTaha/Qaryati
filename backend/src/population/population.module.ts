@@ -1,0 +1,21 @@
+
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+
+import { AuthModule } from '../auth/auth.module';
+import { VillagesModule } from '../villages/villages.module';
+
+import { PopulationRecord } from './population-record.entity';
+import { PopulationController } from './population.controller';
+import { PopulationService } from './population.service';
+
+@Module({
+  imports: [
+    TypeOrmModule.forFeature([PopulationRecord]),
+    AuthModule,
+    VillagesModule,
+  ],
+  controllers: [PopulationController],
+  providers: [PopulationService],
+})
+export class PopulationModule {}

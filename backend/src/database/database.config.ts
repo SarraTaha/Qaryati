@@ -7,6 +7,7 @@ import { RefreshToken } from '../auth/entities/refresh-token.entity';
 import { AuditLog } from '../identity/entities/audit-log.entity';
 import { Governorate } from '../governorates/entities/governorate.entity';
 import { Village } from '../villages/entities/village.entity';
+import { PopulationRecord } from '../population/population-record.entity';
 
 export function createDatabaseOptions(
   configService: ConfigService,
@@ -24,8 +25,9 @@ export function createDatabaseOptions(
       UserRole,
       RefreshToken,
       AuditLog,
-      Governorate,
-      Village,
+     Governorate,
+Village,
+PopulationRecord,
     ],
     migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     synchronize: false,

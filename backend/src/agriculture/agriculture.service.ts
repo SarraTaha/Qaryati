@@ -1,4 +1,3 @@
-
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -44,9 +43,7 @@ export class AgricultureService {
     const exists = await this.villagesService.existsById(villageId);
 
     if (!exists) {
-      throw new NotFoundException(
-        `Village with id ${villageId} was not found`,
-      );
+      throw new NotFoundException(`Village with id ${villageId} was not found`);
     }
   }
 }

@@ -1,12 +1,5 @@
-
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  MaxLength,
-
-} from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class CreateAgriculturalProductDto {
   @ApiProperty({
@@ -34,7 +27,7 @@ export class CreateAgriculturalProductDto {
   @IsOptional()
   @IsString()
   description?: string;
-    @ApiPropertyOptional({
+  @ApiPropertyOptional({
     example: 'وزارة الزراعة الفلسطينية',
     description: 'مصدر معلومات المحصول الزراعي',
   })

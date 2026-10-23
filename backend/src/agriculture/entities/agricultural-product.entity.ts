@@ -1,4 +1,3 @@
-
 import {
   Column,
   Entity,
@@ -31,6 +30,6 @@ export class AgriculturalProduct {
 
   @Column({ type: 'text', nullable: true })
   description!: string | null;
-    @Column({ name: 'source_reference', type: 'text', nullable: true })
+  @Column({ name: 'source_reference', type: 'text', nullable: true })
   sourceReference!: string | null;
 }

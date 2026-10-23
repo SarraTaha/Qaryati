@@ -1,4 +1,3 @@
-
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { RoleName } from '../identity/entities/role.entity';
 import { AgricultureController } from './agriculture.controller';
@@ -14,10 +13,7 @@ describe('AgricultureController authorization metadata', () => {
   };
 
   it('allows only ADMIN and EDITOR to create agricultural products', () => {
-    expect(rolesOf('create')).toEqual([
-      RoleName.Admin,
-      RoleName.Editor,
-    ]);
+    expect(rolesOf('create')).toEqual([RoleName.Admin, RoleName.Editor]);
   });
 
   it('allows ADMIN, EDITOR and VIEWER to read agricultural products', () => {

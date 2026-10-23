@@ -1,5 +1,4 @@
-
-import { NotFoundException } from '@nestjs/common';
+﻿import { NotFoundException } from '@nestjs/common';
 import { type Repository } from 'typeorm';
 import { VillagesService } from '../villages/villages.service';
 import { CreateAgriculturalProductDto } from './dto/create-agricultural-product.dto';
@@ -21,10 +20,10 @@ describe('AgricultureService', () => {
 
   beforeEach(() => {
     repo = {
-      create: jest.fn((value) => value),
-      save: jest.fn((value) =>
-        Promise.resolve({ ...value, id: '1' }),
+      create: jest.fn(
+        (value: AgriculturalProduct): AgriculturalProduct => value,
       ),
+      save: jest.fn((value) => Promise.resolve({ ...value, id: '1' })),
       find: jest.fn(),
     };
 
@@ -40,9 +39,9 @@ describe('AgricultureService', () => {
 
   describe('create', () => {
     const dto: CreateAgriculturalProductDto = {
-      nameAr: 'زيتون',
+      nameAr: 'Ø²ÙŠØªÙˆÙ†',
       nameEn: 'Olives',
-      description: 'إنتاج الزيتون المحلي',
+      description: 'Ø¥Ù†ØªØ§Ø¬ Ø§Ù„Ø²ÙŠØªÙˆÙ† Ø§Ù„Ù…Ø­Ù„ÙŠ',
     };
 
     it('creates an agricultural product for an existing village', async () => {
@@ -52,9 +51,9 @@ describe('AgricultureService', () => {
 
       expect(repo.create).toHaveBeenCalledWith({
         villageId: '1',
-        nameAr: 'زيتون',
+        nameAr: 'Ø²ÙŠØªÙˆÙ†',
         nameEn: 'Olives',
-        description: 'إنتاج الزيتون المحلي',
+        description: 'Ø¥Ù†ØªØ§Ø¬ Ø§Ù„Ø²ÙŠØªÙˆÙ† Ø§Ù„Ù…Ø­Ù„ÙŠ',
         sourceReference: null,
       });
 
@@ -63,17 +62,17 @@ describe('AgricultureService', () => {
       expect(result).toMatchObject({
         id: '1',
         villageId: '1',
-        nameAr: 'زيتون',
+        nameAr: 'Ø²ÙŠØªÙˆÙ†',
         nameEn: 'Olives',
       });
     });
 
     it('stores missing optional fields as null', async () => {
-      await service.create('1', { nameAr: 'زيتون' });
+      await service.create('1', { nameAr: 'Ø²ÙŠØªÙˆÙ†' });
 
       expect(repo.create).toHaveBeenCalledWith({
         villageId: '1',
-        nameAr: 'زيتون',
+        nameAr: 'Ø²ÙŠØªÙˆÙ†',
         nameEn: null,
         description: null,
         sourceReference: null,
@@ -82,23 +81,23 @@ describe('AgricultureService', () => {
 
     it('stores source reference when provided', async () => {
       const dtoWithSource: CreateAgriculturalProductDto = {
-        nameAr: 'زيتون',
-        sourceReference: 'وزارة الزراعة الفلسطينية',
+        nameAr: 'Ø²ÙŠØªÙˆÙ†',
+        sourceReference: 'ÙˆØ²Ø§Ø±Ø© Ø§Ù„Ø²Ø±Ø§Ø¹Ø© Ø§Ù„ÙÙ„Ø³Ø·ÙŠÙ†ÙŠØ©',
       };
 
       const result = await service.create('1', dtoWithSource);
 
       expect(repo.create).toHaveBeenCalledWith({
         villageId: '1',
-        nameAr: 'زيتون',
+        nameAr: 'Ø²ÙŠØªÙˆÙ†',
         nameEn: null,
         description: null,
-        sourceReference: 'وزارة الزراعة الفلسطينية',
+        sourceReference: 'ÙˆØ²Ø§Ø±Ø© Ø§Ù„Ø²Ø±Ø§Ø¹Ø© Ø§Ù„ÙÙ„Ø³Ø·ÙŠÙ†ÙŠØ©',
       });
 
       expect(result).toMatchObject({
         id: '1',
-        sourceReference: 'وزارة الزراعة الفلسطينية',
+        sourceReference: 'ÙˆØ²Ø§Ø±Ø© Ø§Ù„Ø²Ø±Ø§Ø¹Ø© Ø§Ù„ÙÙ„Ø³Ø·ÙŠÙ†ÙŠØ©',
       });
     });
 
@@ -117,8 +116,8 @@ describe('AgricultureService', () => {
   describe('findByVillage', () => {
     it('returns products ordered by id ascending', async () => {
       const products = [
-        { id: '1', villageId: '1', nameAr: 'زيتون' },
-        { id: '2', villageId: '1', nameAr: 'عنب' },
+        { id: '1', villageId: '1', nameAr: 'Ø²ÙŠØªÙˆÙ†' },
+        { id: '2', villageId: '1', nameAr: 'Ø¹Ù†Ø¨' },
       ];
 
       repo.find.mockResolvedValue(products);

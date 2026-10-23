@@ -1,4 +1,3 @@
-
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class CreateAgriculturalProducts1761066000000

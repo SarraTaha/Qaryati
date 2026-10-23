@@ -29,7 +29,7 @@ export function createDatabaseOptions(
       Governorate,
       Village,
       PopulationRecord,
-   AgriculturalProduct,
+      AgriculturalProduct,
     ],
     migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     synchronize: false,

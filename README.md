@@ -1,1 +1,197 @@
 # Qaryati
+
+Qaryati is a full-stack knowledge platform for organizing reliable, structured, and traceable information about Palestinian villages. The project is developed for the Advanced Software Engineering course, Fall 2026.
+
+The platform treats every village as a rich domain entity rather than a single text record. It covers identity and names, geography, population history, historical events, heritage, landmarks, agriculture, local economy, facilities, data sources, verification, and audit history.
+
+## Technology stack
+
+This section records the approved target stack. The authentication, users,
+database, Docker, React shell, tests, and CI foundation are implemented now;
+the village-domain features, mapping, external geocoding, and performance work
+remain later roadmap phases.
+
+### Backend
+
+- Node.js and TypeScript
+- NestJS
+- PostgreSQL
+- TypeORM and TypeORM migrations
+- JWT access and refresh tokens
+- Swagger/OpenAPI and API Dog
+- Jest, Supertest, and Testcontainers
+- k6 load testing
+
+### Frontend
+
+- React and TypeScript
+- Vite
+- Material UI
+- TanStack Query
+- React Hook Form and Zod
+- Leaflet and OpenStreetMap
+
+### Infrastructure
+
+- Docker and Docker Compose
+- GitHub Actions
+- OpenStreetMap Nominatim geocoding integration
+
+## Architecture
+
+Qaryati uses a modular monolith. The backend is deployed as one application, while domain modules retain clear responsibilities and controlled dependencies. External provider details are isolated behind internal interfaces.
+
+```text
+Qaryati/
+|-- backend/
+|-- frontend/
+|-- load-tests/
+|-- docs/
+|   |-- adr/
+|   `-- database/
+|-- docker-compose.yml
+`-- README.md
+```
+
+See [Architecture](docs/architecture.md), [Requirements](docs/requirements.md), and [Git Workflow](docs/git-workflow.md).
+
+## Local development
+
+### Prerequisites
+
+- Node.js 22 or newer
+- pnpm
+- Docker Desktop with the Docker Engine running
+
+### Start the complete stack with Docker
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build
+```
+
+Replace the placeholder database password and JWT secret in the root `.env`
+before starting the stack. The JWT secret must contain at least 32 characters.
+The `.env` file is local-only and must never be committed.
+
+The backend container waits for PostgreSQL, applies every pending TypeORM
+migration, and then starts the API. This makes a clean Docker volume ready
+without running a separate migration command. Dependency installation inside
+the images uses the committed `pnpm-lock.yaml` with frozen-lockfile mode.
+
+After the stack starts:
+
+- Frontend: `http://localhost:5173`
+- Health check: `http://localhost:3000/api/v1/health`
+- Swagger API documentation: `http://localhost:3000/api/docs`
+
+The administrator user listing is paginated. It accepts `page` and `limit`,
+plus optional `search`, `role`, and `isActive` query parameters. Example:
+
+```text
+GET /api/v1/users?page=1&limit=20&search=afnan&role=VIEWER&isActive=true
+```
+
+### Start the database and backend
+
+```powershell
+pnpm install
+docker compose up -d postgres
+Copy-Item backend/.env.example backend/.env
+pnpm --filter @qaryati/backend migration:run
+pnpm --filter @qaryati/backend dev
+```
+
+The migration command creates the database schema and records the applied
+version. It is safe to run again because TypeORM only applies migrations that
+have not already been recorded.
+
+After the backend starts:
+
+- Health check: `http://localhost:3000/api/v1/health`
+- Swagger API documentation: `http://localhost:3000/api/docs`
+
+### Authentication API
+
+| Method | Endpoint | Purpose | Access |
+|---|---|---|---|
+| `POST` | `/api/v1/auth/register` | Create a `VIEWER` account and session | Public |
+| `POST` | `/api/v1/auth/login` | Exchange credentials for access and refresh tokens | Public |
+| `POST` | `/api/v1/auth/refresh` | Rotate a valid refresh token | Public with refresh token |
+| `POST` | `/api/v1/auth/logout` | Revoke a refresh token | Public with refresh token |
+| `GET` | `/api/v1/auth/me` | Return the current user profile | Bearer access token |
+| `GET` | `/api/v1/users` | List users | `ADMIN` |
+| `PATCH` | `/api/v1/users/:id/status` | Activate or deactivate a user | `ADMIN` |
+| `PUT` | `/api/v1/users/:id/roles/:role` | Assign a role | `ADMIN` |
+| `DELETE` | `/api/v1/users/:id/roles/:role` | Remove a role | `ADMIN` |
+
+Passwords are hashed with Argon2id. Refresh tokens are random opaque values;
+only their SHA-256 hashes are stored. Access tokens are short-lived JWTs and
+refresh tokens rotate after every successful refresh. Send an access token as
+`Authorization: Bearer <access-token>` when calling protected endpoints.
+
+Useful database commands:
+
+```bash
+pnpm --filter @qaryati/backend migration:show
+pnpm --filter @qaryati/backend migration:revert
+docker compose stop postgres
+```
+
+`migration:revert` removes the latest migration and should only be used for
+local development. Never use it against shared or production data without an
+explicit recovery plan.
+
+## Team workflow
+
+- `main` contains stable, submission-ready code.
+- `develop` is the integration branch.
+- Work starts from a GitHub Issue and a focused branch.
+- Every change reaches `develop` through a reviewed Pull Request.
+- Direct pushes to `main` and `develop` are not allowed.
+
+Branch examples:
+
+```text
+feature/12-population-history
+fix/24-population-year-validation
+docs/5-initial-architecture
+test/31-authentication-e2e
+perf/42-village-search-index
+```
+
+Commit examples:
+
+```text
+feat: add village creation endpoint
+fix: reject future population years
+test: add authentication e2e tests
+docs: document modular architecture
+chore: configure Docker Compose
+perf: add village search index
+```
+
+## Team
+
+| Member | GitHub account |
+|---|---|
+| Sarra Taha | [@SarraTaha](https://github.com/SarraTaha) |
+| Marah | [@Marah30](https://github.com/Marah30) |
+| Shireen Fathi | [@s12323530-source](https://github.com/s12323530-source) |
+| Afnan  | [@afnan123439](https://github.com/afnan123439) |
+
+## Initial delivery roadmap
+
+1. Requirements, architecture, ERD, ADRs, and repository rules.
+2. NestJS, React, PostgreSQL, Docker, validation, logging, and CI.
+3. Authentication, users, roles, and authorization.
+4. Village identity, names, geography, search, filtering, sorting, and pagination.
+5. Population, sources, history, heritage, landmarks, economy, and facilities.
+6. Verification workflow, audit history, and external geocoding.
+7. Automated tests, performance analysis, optimization, and final documentation.
+
+## Status
+
+Project foundation, full-stack bootstrap, database migrations, authentication,
+authorization, and administrator user management are complete. Village-domain,
+external-integration, verification, and performance phases remain planned.

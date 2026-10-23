@@ -1,0 +1,34 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ConfigModule } from '@nestjs/config';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { HealthModule } from './health/health.module';
+import { environmentValidationSchema } from './config/environment.schema';
+import { DatabaseModule } from './database/database.module';
+import { AuthModule } from './auth/auth.module';
+import { UsersModule } from './identity/users.module';
+import { GovernoratesModule } from './governorates/governorates.module';
+import { VillagesModule } from './villages/villages.module';
+import { PopulationModule } from './population/population.module';
+import { AgricultureModule } from './agriculture/agriculture.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      validationSchema: environmentValidationSchema,
+    }),
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 100 }]),
+    DatabaseModule,
+    AuthModule,
+    UsersModule,
+    HealthModule,
+    GovernoratesModule,
+    VillagesModule,
+    PopulationModule,
+    AgricultureModule,
+  ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+export class AppModule {}

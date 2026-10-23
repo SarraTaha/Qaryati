@@ -7,6 +7,7 @@ import { RefreshToken } from '../auth/entities/refresh-token.entity';
 import { AuditLog } from '../identity/entities/audit-log.entity';
 import { Governorate } from '../governorates/entities/governorate.entity';
 import { Village } from '../villages/entities/village.entity';
+import { VillageAlternativeName } from '../villages/entities/village-alternative-name.entity';
 import { PopulationRecord } from '../population/population-record.entity';
 import { AgriculturalProduct } from '../agriculture/entities/agricultural-product.entity';
 
@@ -28,6 +29,7 @@ export function createDatabaseOptions(
       AuditLog,
       Governorate,
       Village,
+      VillageAlternativeName,
       PopulationRecord,
       AgriculturalProduct,
     ],

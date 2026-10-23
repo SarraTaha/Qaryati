@@ -14,6 +14,14 @@ export class VillageResponseDto {
   @ApiProperty({ type: String, nullable: true, example: 'Beit Ummar' })
   nameEn!: string | null;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Origin or meaning of the village name.',
+    example: 'Named after a historical landmark.',
+  })
+  nameOrigin!: string | null;
+
   @ApiProperty({ description: 'BIGINT identifier as a string.', example: '11' })
   governorateId!: string;
 
@@ -51,6 +59,7 @@ export class VillageResponseDto {
     dto.id = entity.id;
     dto.nameAr = entity.nameAr;
     dto.nameEn = entity.nameEn;
+    dto.nameOrigin = entity.nameOrigin;
     dto.governorateId = entity.governorateId;
     dto.latitude = entity.latitude;
     dto.longitude = entity.longitude;

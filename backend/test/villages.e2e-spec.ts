@@ -27,6 +27,14 @@ interface GovernorateBody {
   nameEn: string;
 }
 
+interface PaginatedVillagesBody {
+  items: VillageBody[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
 /**
  * DATABASE REQUIRED: needs PostgreSQL with all migrations applied.
  * Run with `pnpm test:e2e`. Test users and villages are removed afterwards.
@@ -132,7 +140,7 @@ describe('Villages (e2e, requires database)', () => {
   describe('POST /villages', () => {
     it('lets an EDITOR create a village (201) with canonical values', async () => {
       const response = await createVillage(tokens.editor, {
-        nameAr: '  بيت أمر  ',
+        nameAr: '  Ø¨ÙŠØª Ø£Ù…Ø±  ',
         nameEn: 'Beit Ummar',
         governorateId: hebronId,
         latitude: '31.6204',
@@ -143,7 +151,7 @@ describe('Villages (e2e, requires database)', () => {
       createdVillageIds.push(body.id);
 
       expect(body).toMatchObject({
-        nameAr: 'بيت أمر', // trimmed
+        nameAr: 'Ø¨ÙŠØª Ø£Ù…Ø±', // trimmed
         nameEn: 'Beit Ummar',
         governorateId: hebronId,
         latitude: '31.620400', // numeric(9,6) canonical form, still a string
@@ -156,7 +164,7 @@ describe('Villages (e2e, requires database)', () => {
 
     it('lets an ADMIN create a minimal village', async () => {
       const response = await createVillage(tokens.admin, {
-        nameAr: 'قرية تجريبية',
+        nameAr: 'Ù‚Ø±ÙŠØ© ØªØ¬Ø±ÙŠØ¨ÙŠØ©',
         governorateId: hebronId,
       }).expect(201);
       const body = response.body as VillageBody;
@@ -246,12 +254,29 @@ describe('Villages (e2e, requires database)', () => {
       await request(http()).get('/api/v1/villages').expect(401);
     });
 
-    it('lets a VIEWER list villages', async () => {
-      const response = await request(http())
-        .get('/api/v1/villages')
-        .set('Authorization', `Bearer ${tokens.viewer}`)
-        .expect(200);
-      const ids = (response.body as VillageBody[]).map((v) => v.id);
+    it('lets a VIEWER list villages with pagination', async () => {
+      const ids: string[] = [];
+      let page = 1;
+      let totalPages: number;
+
+      do {
+        const response = await request(http())
+          .get('/api/v1/villages')
+          .query({ page, limit: 100 })
+          .set('Authorization', `Bearer ${tokens.viewer}`)
+          .expect(200);
+
+        const body = response.body as PaginatedVillagesBody;
+        expect(Array.isArray(body.items)).toBe(true);
+        expect(body.page).toBe(page);
+        expect(body.limit).toBe(100);
+        expect(body.total).toBeGreaterThanOrEqual(createdVillageIds.length);
+        expect(body.totalPages).toBeGreaterThanOrEqual(1);
+
+        ids.push(...body.items.map((v) => v.id));
+        totalPages = body.totalPages;
+        page += 1;
+      } while (page <= totalPages);
 
       expect(ids).toEqual(expect.arrayContaining(createdVillageIds));
     });
@@ -267,7 +292,7 @@ describe('Villages (e2e, requires database)', () => {
 
       expect(response.body).toMatchObject({
         id,
-        nameAr: 'بيت أمر',
+        nameAr: 'Ø¨ÙŠØª Ø£Ù…Ø±',
         latitude: '31.620400',
       });
     });

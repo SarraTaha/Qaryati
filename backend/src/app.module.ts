@@ -10,6 +10,7 @@ import { UsersModule } from './identity/users.module';
 import { GovernoratesModule } from './governorates/governorates.module';
 import { VillagesModule } from './villages/villages.module';
 import { PopulationModule } from './population/population.module';
+import { AgricultureModule } from './agriculture/agriculture.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { PopulationModule } from './population/population.module';
     GovernoratesModule,
     VillagesModule,
     PopulationModule,
+    AgricultureModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

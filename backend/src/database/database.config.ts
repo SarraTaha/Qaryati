@@ -8,6 +8,7 @@ import { AuditLog } from '../identity/entities/audit-log.entity';
 import { Governorate } from '../governorates/entities/governorate.entity';
 import { Village } from '../villages/entities/village.entity';
 import { PopulationRecord } from '../population/population-record.entity';
+import { AgriculturalProduct } from '../agriculture/entities/agricultural-product.entity';
 
 export function createDatabaseOptions(
   configService: ConfigService,
@@ -28,6 +29,7 @@ export function createDatabaseOptions(
       Governorate,
       Village,
       PopulationRecord,
+   AgriculturalProduct,
     ],
     migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     synchronize: false,

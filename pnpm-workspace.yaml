@@ -1,8 +1,0 @@
-packages:
-  - backend
-  - frontend
-allowBuilds:
-  '@scarf/scarf': false
-  argon2: true
-minimumReleaseAgeExclude:
-  - joi@18.3.0

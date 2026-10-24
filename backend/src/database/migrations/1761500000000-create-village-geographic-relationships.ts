@@ -1,4 +1,3 @@
-
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class CreateVillageGeographicRelationships1761500000000

@@ -1,10 +1,12 @@
 import {
   BadRequestException,
+  ConflictException,
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { QueryFailedError, type Repository } from 'typeorm';
 import type { GovernoratesService } from '../governorates/governorates.service';
+import type { CreateVillageAlternativeNameDto } from './dto/create-village-alternative-name.dto';
 import type { CreateVillageDto } from './dto/create-village.dto';
 import { VillageSortBy, VillageSortOrder } from './dto/village-query.dto';
 import type { VillageAlternativeName } from './entities/village-alternative-name.entity';
@@ -24,6 +26,32 @@ const storedVillage = (overrides: Partial<Village> = {}): Village => ({
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   ...overrides,
 });
+
+const alternativeNameDto: CreateVillageAlternativeNameDto = {
+  name: 'بيت أُمّر',
+  nameType: 'ALTERNATIVE' as CreateVillageAlternativeNameDto['nameType'],
+  languageCode: 'ar',
+  sourceReference: 'Local oral history',
+};
+
+const storedAlternativeName = (
+  overrides: Partial<VillageAlternativeName> = {},
+): VillageAlternativeName => ({
+  id: '10',
+  villageId: '1',
+  name: 'بيت أُمّر',
+  nameType: alternativeNameDto.nameType,
+  languageCode: 'ar',
+  sourceReference: 'Local oral history',
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+  ...overrides,
+});
+
+const databaseError = (code: string): QueryFailedError =>
+  new QueryFailedError('QUERY', [], {
+    code,
+  } as unknown as Error);
 
 describe('VillagesService', () => {
   let repo: {
@@ -77,9 +105,11 @@ describe('VillagesService', () => {
     };
 
     alternativeNames = {
-      create: jest.fn(),
-      save: jest.fn(),
-      find: jest.fn(),
+      create: jest.fn((value: Partial<VillageAlternativeName>) => value),
+      save: jest.fn((value: Partial<VillageAlternativeName>) =>
+        Promise.resolve(storedAlternativeName(value)),
+      ),
+      find: jest.fn().mockResolvedValue([]),
     };
 
     governorates = {
@@ -161,11 +191,7 @@ describe('VillagesService', () => {
     });
 
     it('maps a database foreign-key violation to the same error', async () => {
-      repo.save.mockRejectedValue(
-        new QueryFailedError('INSERT', [], {
-          code: '23503',
-        } as unknown as Error),
-      );
+      repo.save.mockRejectedValue(databaseError('23503'));
 
       await expect(service.create(dto)).rejects.toThrow(
         UnprocessableEntityException,
@@ -173,11 +199,7 @@ describe('VillagesService', () => {
     });
 
     it('rethrows unrelated database errors', async () => {
-      repo.save.mockRejectedValue(
-        new QueryFailedError('INSERT', [], {
-          code: '08006',
-        } as unknown as Error),
-      );
+      repo.save.mockRejectedValue(databaseError('08006'));
 
       await expect(service.create(dto)).rejects.toThrow(QueryFailedError);
     });
@@ -291,6 +313,277 @@ describe('VillagesService', () => {
       repo.findOneBy.mockResolvedValue(null);
 
       await expect(service.findOne('999')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('update', () => {
+    it('updates only provided fields and returns the saved village', async () => {
+      const village = storedVillage();
+      repo.findOneBy.mockResolvedValue(village);
+
+      const result = await service.update('1', {
+        nameAr: 'بيت أُمّر',
+        nameOrigin: 'اسم تاريخي',
+      });
+
+      expect(repo.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: '1',
+          nameAr: 'بيت أُمّر',
+          nameOrigin: 'اسم تاريخي',
+          nameEn: 'Beit Ummar',
+          governorateId: '11',
+        }),
+      );
+      expect(governorates.existsById).not.toHaveBeenCalled();
+      expect(result).toMatchObject({
+        id: '1',
+        nameAr: 'بيت أُمّر',
+        nameOrigin: 'اسم تاريخي',
+      });
+    });
+
+    it('updates a governorate after confirming it exists', async () => {
+      repo.findOneBy.mockResolvedValue(storedVillage());
+
+      await service.update('1', { governorateId: '12' });
+
+      expect(governorates.existsById).toHaveBeenCalledWith('12');
+      expect(repo.save).toHaveBeenCalledWith(
+        expect.objectContaining({ governorateId: '12' }),
+      );
+    });
+
+    it('updates both coordinates together', async () => {
+      repo.findOneBy.mockResolvedValue(storedVillage());
+
+      await service.update('1', {
+        latitude: '31.5',
+        longitude: '35.2',
+      });
+
+      expect(repo.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          latitude: '31.5',
+          longitude: '35.2',
+        }),
+      );
+    });
+
+    it('rejects an unknown village without saving', async () => {
+      repo.findOneBy.mockResolvedValue(null);
+
+      await expect(
+        service.update('999', { nameAr: 'اسم جديد' }),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+
+    it('rejects an unknown governorate without saving', async () => {
+      repo.findOneBy.mockResolvedValue(storedVillage());
+      governorates.existsById.mockResolvedValue(false);
+
+      await expect(
+        service.update('1', { governorateId: '999' }),
+      ).rejects.toThrow(UnprocessableEntityException);
+
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+
+    it('rejects updating latitude without longitude', async () => {
+      repo.findOneBy.mockResolvedValue(storedVillage());
+
+      await expect(service.update('1', { latitude: '31.5' })).rejects.toThrow(
+        BadRequestException,
+      );
+
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+
+    it('rejects updating longitude without latitude', async () => {
+      repo.findOneBy.mockResolvedValue(storedVillage());
+
+      await expect(service.update('1', { longitude: '35.2' })).rejects.toThrow(
+        BadRequestException,
+      );
+
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+
+    it('rejects out-of-range coordinates without saving', async () => {
+      repo.findOneBy.mockResolvedValue(storedVillage());
+
+      await expect(
+        service.update('1', {
+          latitude: '91',
+          longitude: '35',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(repo.save).not.toHaveBeenCalled();
+    });
+
+    it('maps governorate foreign-key violations to 422', async () => {
+      repo.findOneBy.mockResolvedValue(storedVillage());
+      repo.save.mockRejectedValue(databaseError('23503'));
+
+      await expect(
+        service.update('1', { governorateId: '12' }),
+      ).rejects.toThrow(UnprocessableEntityException);
+    });
+
+    it('rethrows unrelated database errors', async () => {
+      repo.findOneBy.mockResolvedValue(storedVillage());
+      repo.save.mockRejectedValue(databaseError('08006'));
+
+      await expect(service.update('1', { nameAr: 'اسم جديد' })).rejects.toThrow(
+        QueryFailedError,
+      );
+    });
+  });
+
+  describe('addAlternativeName', () => {
+    beforeEach(() => {
+      repo.existsBy.mockResolvedValue(true);
+    });
+
+    it('creates and returns an alternative name', async () => {
+      const result = await service.addAlternativeName('1', alternativeNameDto);
+
+      expect(repo.existsBy).toHaveBeenCalledWith({ id: '1' });
+      expect(alternativeNames.create).toHaveBeenCalledWith({
+        villageId: '1',
+        name: 'بيت أُمّر',
+        nameType: alternativeNameDto.nameType,
+        languageCode: 'ar',
+        sourceReference: 'Local oral history',
+      });
+      expect(alternativeNames.save).toHaveBeenCalledTimes(1);
+      expect(result).toMatchObject({
+        id: '10',
+        villageId: '1',
+        name: 'بيت أُمّر',
+      });
+    });
+
+    it('trims whitespace from the submitted name', async () => {
+      await service.addAlternativeName('1', {
+        ...alternativeNameDto,
+        name: '  بيت أُمّر  ',
+      });
+
+      expect(alternativeNames.create).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'بيت أُمّر' }),
+      );
+    });
+
+    it('sets optional fields to null when omitted', async () => {
+      await service.addAlternativeName('1', {
+        name: 'Historic Name',
+        nameType: alternativeNameDto.nameType,
+      });
+
+      expect(alternativeNames.create).toHaveBeenCalledWith({
+        villageId: '1',
+        name: 'Historic Name',
+        nameType: alternativeNameDto.nameType,
+        languageCode: null,
+        sourceReference: null,
+      });
+    });
+
+    it('rejects an unknown village without creating a name', async () => {
+      repo.existsBy.mockResolvedValue(false);
+
+      await expect(
+        service.addAlternativeName('999', alternativeNameDto),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(alternativeNames.create).not.toHaveBeenCalled();
+      expect(alternativeNames.save).not.toHaveBeenCalled();
+    });
+
+    it('returns ConflictException for a duplicate name', async () => {
+      alternativeNames.save.mockRejectedValue(databaseError('23505'));
+
+      await expect(
+        service.addAlternativeName('1', alternativeNameDto),
+      ).rejects.toThrow(ConflictException);
+    });
+
+    it('returns NotFoundException if the village is deleted during saving', async () => {
+      alternativeNames.save.mockRejectedValue(databaseError('23503'));
+
+      await expect(
+        service.addAlternativeName('1', alternativeNameDto),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('rethrows unrelated database errors', async () => {
+      alternativeNames.save.mockRejectedValue(databaseError('08006'));
+
+      await expect(
+        service.addAlternativeName('1', alternativeNameDto),
+      ).rejects.toThrow(QueryFailedError);
+    });
+  });
+
+  describe('findAlternativeNames', () => {
+    beforeEach(() => {
+      repo.existsBy.mockResolvedValue(true);
+    });
+
+    it('returns the village names in deterministic order', async () => {
+      alternativeNames.find.mockResolvedValue([
+        storedAlternativeName(),
+        storedAlternativeName({
+          id: '11',
+          name: 'Beit Ummar',
+          languageCode: 'en',
+        }),
+      ]);
+
+      const result = await service.findAlternativeNames('1');
+
+      expect(repo.existsBy).toHaveBeenCalledWith({ id: '1' });
+      expect(alternativeNames.find).toHaveBeenCalledWith({
+        where: { villageId: '1' },
+        order: {
+          nameType: 'ASC',
+          name: 'ASC',
+          id: 'ASC',
+        },
+      });
+      expect(result).toHaveLength(2);
+      expect(result.map((item) => item.name)).toEqual([
+        'بيت أُمّر',
+        'Beit Ummar',
+      ]);
+    });
+
+    it('returns an empty array when the village has no alternative names', async () => {
+      await expect(service.findAlternativeNames('1')).resolves.toEqual([]);
+
+      expect(alternativeNames.find).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects an unknown village without querying the names table', async () => {
+      repo.existsBy.mockResolvedValue(false);
+
+      await expect(service.findAlternativeNames('999')).rejects.toThrow(
+        NotFoundException,
+      );
+
+      expect(alternativeNames.find).not.toHaveBeenCalled();
+    });
+
+    it('propagates repository errors', async () => {
+      alternativeNames.find.mockRejectedValue(databaseError('08006'));
+
+      await expect(service.findAlternativeNames('1')).rejects.toThrow(
+        QueryFailedError,
+      );
     });
   });
 

@@ -142,6 +142,39 @@ docker compose stop postgres
 local development. Never use it against shared or production data without an
 explicit recovery plan.
 
+### Village API — Breaking Response Change
+
+**Breaking change:** `GET /api/v1/villages` previously returned a JSON array. It now returns a paginated object.
+
+**Previous response:**
+
+[
+  { "id": "1", "nameAr": "بيت أمر" }
+]
+
+**New response:**
+
+{
+  "items": [
+    { "id": "1", "nameAr": "بيت أمر" }
+  ],
+  "page": 1,
+  "limit": 10,
+  "total": 1,
+  "totalPages": 1
+}
+
+**Query parameters:**
+- `search`: Arabic, English, and alternative village names.
+- `governorateId`: Filter by governorate.
+- `page`: Default `1`.
+- `limit`: Default `10`, maximum `100`.
+- `sortBy`: `nameAr`, `nameEn`, or `createdAt`.
+- `sortOrder`: `ASC` or `DESC`.
+
+**Migration note:** Clients must use `response.items` instead of treating the response as an array. With Axios, use `response.data.items`.
+
+Authentication is still required.
 ## Team workflow
 
 - `main` contains stable, submission-ready code.

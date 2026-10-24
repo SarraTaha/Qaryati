@@ -15,6 +15,7 @@ interface VillageBody {
   id: string;
   nameAr: string;
   nameEn: string | null;
+  nameOrigin: string | null;
   governorateId: string;
   latitude: string | null;
   longitude: string | null;
@@ -52,6 +53,9 @@ describe('Villages (e2e, requires database)', () => {
     viewer: `village.viewer.${stamp}@example.com`,
   };
   const tokens = { admin: '', editor: '', viewer: '' };
+  const uniqueSearch = `QaryatiSearch${stamp}`;
+  const uniqueArabic = `قرية البحث ${stamp}`;
+  const uniqueAlternative = `HistoricVillage${stamp}`;
 
   const http = (): Server => app.getHttpServer() as Server;
 
@@ -121,6 +125,10 @@ describe('Villages (e2e, requires database)', () => {
   afterAll(async () => {
     if (createdVillageIds.length > 0) {
       await dataSource.query(
+        'DELETE FROM village_alternative_names WHERE village_id = ANY($1::bigint[])',
+        [createdVillageIds],
+      );
+      await dataSource.query(
         'DELETE FROM villages WHERE id = ANY($1::bigint[])',
         [createdVillageIds],
       );
@@ -140,7 +148,7 @@ describe('Villages (e2e, requires database)', () => {
   describe('POST /villages', () => {
     it('lets an EDITOR create a village (201) with canonical values', async () => {
       const response = await createVillage(tokens.editor, {
-        nameAr: '  Ø¨ÙŠØª Ø£Ù…Ø±  ',
+        nameAr: '  بيت أمر  ',
         nameEn: 'Beit Ummar',
         governorateId: hebronId,
         latitude: '31.6204',
@@ -151,7 +159,7 @@ describe('Villages (e2e, requires database)', () => {
       createdVillageIds.push(body.id);
 
       expect(body).toMatchObject({
-        nameAr: 'Ø¨ÙŠØª Ø£Ù…Ø±', // trimmed
+        nameAr: 'بيت أمر', // trimmed
         nameEn: 'Beit Ummar',
         governorateId: hebronId,
         latitude: '31.620400', // numeric(9,6) canonical form, still a string
@@ -164,7 +172,7 @@ describe('Villages (e2e, requires database)', () => {
 
     it('lets an ADMIN create a minimal village', async () => {
       const response = await createVillage(tokens.admin, {
-        nameAr: 'Ù‚Ø±ÙŠØ© ØªØ¬Ø±ÙŠØ¨ÙŠØ©',
+        nameAr: 'قرية تجريبية',
         governorateId: hebronId,
       }).expect(201);
       const body = response.body as VillageBody;
@@ -292,7 +300,7 @@ describe('Villages (e2e, requires database)', () => {
 
       expect(response.body).toMatchObject({
         id,
-        nameAr: 'Ø¨ÙŠØª Ø£Ù…Ø±',
+        nameAr: 'بيت أمر',
         latitude: '31.620400',
       });
     });
@@ -323,6 +331,329 @@ describe('Villages (e2e, requires database)', () => {
 
     it('requires authentication (401)', async () => {
       await request(http()).get('/api/v1/villages/1').expect(401);
+    });
+  });
+
+  // These tests use the two villages created by the POST suite above.
+  describe('PATCH /villages/:id', () => {
+    it('lets an EDITOR update nameOrigin without changing other fields', async () => {
+      const id = createdVillageIds[0];
+      const response = await request(http())
+        .patch(`/api/v1/villages/${id}`)
+        .set('Authorization', `Bearer ${tokens.editor}`)
+        .send({ nameOrigin: 'اسم متداول منذ زمن' })
+        .expect(200);
+      expect(response.body).toMatchObject({
+        id,
+        nameAr: 'بيت أمر',
+        nameOrigin: 'اسم متداول منذ زمن',
+      });
+    });
+
+    it('lets an ADMIN update the English name and both coordinates', async () => {
+      const id = createdVillageIds[0];
+      const response = await request(http())
+        .patch(`/api/v1/villages/${id}`)
+        .set('Authorization', `Bearer ${tokens.admin}`)
+        .send({ nameEn: uniqueSearch, latitude: '31.5', longitude: '35.2' })
+        .expect(200);
+      expect(response.body).toMatchObject({
+        id,
+        nameEn: uniqueSearch,
+        latitude: '31.500000',
+        longitude: '35.200000',
+      });
+    });
+
+    it('requires authentication (401)', async () => {
+      await request(http())
+        .patch(`/api/v1/villages/${createdVillageIds[0]}`)
+        .send({ nameOrigin: 'test' })
+        .expect(401);
+    });
+
+    it('forbids VIEWER (403)', async () => {
+      await request(http())
+        .patch(`/api/v1/villages/${createdVillageIds[0]}`)
+        .set('Authorization', `Bearer ${tokens.viewer}`)
+        .send({ nameOrigin: 'test' })
+        .expect(403);
+    });
+
+    it('returns 404 for a missing village', async () => {
+      await request(http())
+        .patch('/api/v1/villages/9223372036854775807')
+        .set('Authorization', `Bearer ${tokens.editor}`)
+        .send({ nameOrigin: 'test' })
+        .expect(404);
+    });
+
+    it.each(['abc', '0', '-1', '1.5', '9223372036854775808'])(
+      'rejects invalid BIGINT id %s (400)',
+      async (id) => {
+        await request(http())
+          .patch(`/api/v1/villages/${id}`)
+          .set('Authorization', `Bearer ${tokens.admin}`)
+          .send({ nameOrigin: 'test' })
+          .expect(400);
+      },
+    );
+
+    it.each([
+      ['one coordinate', { latitude: '31' }],
+      ['out-of-range latitude', { latitude: '91', longitude: '35' }],
+      ['invalid longitude', { latitude: '31', longitude: 'abc' }],
+      ['unknown property', { unexpected: 'value' }],
+    ])('rejects %s (400) and preserves the village', async (_label, patch) => {
+      const id = createdVillageIds[0];
+      await request(http())
+        .patch(`/api/v1/villages/${id}`)
+        .set('Authorization', `Bearer ${tokens.editor}`)
+        .send(patch)
+        .expect(400);
+      const response = await request(http())
+        .get(`/api/v1/villages/${id}`)
+        .set('Authorization', `Bearer ${tokens.viewer}`)
+        .expect(200);
+      expect(response.body).toMatchObject({
+        nameEn: uniqueSearch,
+        latitude: '31.500000',
+        longitude: '35.200000',
+      });
+    });
+
+    it('rejects a missing governorate (422)', async () => {
+      await request(http())
+        .patch(`/api/v1/villages/${createdVillageIds[0]}`)
+        .set('Authorization', `Bearer ${tokens.admin}`)
+        .send({ governorateId: '9223372036854775807' })
+        .expect(422);
+    });
+  });
+
+  describe('POST and GET /villages/:id/names', () => {
+    const namesUrl = () => `/api/v1/villages/${createdVillageIds[0]}/names`;
+
+    it('lets an EDITOR add a historical name and trims it', async () => {
+      const response = await request(http())
+        .post(namesUrl())
+        .set('Authorization', `Bearer ${tokens.editor}`)
+        .send({
+          name: `  ${uniqueAlternative}  `,
+          nameType: 'HISTORICAL',
+          languageCode: 'en',
+          sourceReference: 'E2E reference',
+        })
+        .expect(201);
+      expect(response.body).toMatchObject({
+        villageId: createdVillageIds[0],
+        name: uniqueAlternative,
+        nameType: 'HISTORICAL',
+        languageCode: 'en',
+      });
+    });
+
+    it('lets an ADMIN add an Arabic alternative name', async () => {
+      const response = await request(http())
+        .post(namesUrl())
+        .set('Authorization', `Bearer ${tokens.admin}`)
+        .send({
+          name: uniqueArabic,
+          nameType: 'ALTERNATIVE',
+          languageCode: 'ar',
+        })
+        .expect(201);
+      expect(response.body).toMatchObject({ name: uniqueArabic });
+    });
+
+    it('allows a VIEWER to read ordered alternative names', async () => {
+      const response = await request(http())
+        .get(namesUrl())
+        .set('Authorization', `Bearer ${tokens.viewer}`)
+        .expect(200);
+      const names = response.body as { name: string; villageId: string }[];
+      expect(names.map((entry) => entry.name)).toEqual(
+        expect.arrayContaining([uniqueAlternative, uniqueArabic]),
+      );
+      expect(
+        names.every((entry) => entry.villageId === createdVillageIds[0]),
+      ).toBe(true);
+    });
+
+    it('returns 409 for a duplicate name, type and language', async () => {
+      await request(http())
+        .post(namesUrl())
+        .set('Authorization', `Bearer ${tokens.admin}`)
+        .send({
+          name: uniqueAlternative,
+          nameType: 'HISTORICAL',
+          languageCode: 'en',
+        })
+        .expect(409);
+    });
+
+    it('requires authentication for POST and GET (401)', async () => {
+      await request(http())
+        .post(namesUrl())
+        .send({ name: 'Other', nameType: 'ALTERNATIVE' })
+        .expect(401);
+      await request(http()).get(namesUrl()).expect(401);
+    });
+
+    it('forbids a VIEWER from posting (403)', async () => {
+      await request(http())
+        .post(namesUrl())
+        .set('Authorization', `Bearer ${tokens.viewer}`)
+        .send({ name: 'Other', nameType: 'ALTERNATIVE' })
+        .expect(403);
+    });
+
+    it.each([
+      ['blank name', { name: '   ', nameType: 'ALTERNATIVE' }],
+      ['invalid type', { name: 'Test', nameType: 'INVALID' }],
+      ['missing name', { nameType: 'ALTERNATIVE' }],
+      [
+        'unknown property',
+        { name: 'Test', nameType: 'ALTERNATIVE', extra: true },
+      ],
+    ])('rejects %s (400)', async (_label, body) => {
+      await request(http())
+        .post(namesUrl())
+        .set('Authorization', `Bearer ${tokens.editor}`)
+        .send(body)
+        .expect(400);
+    });
+
+    it('returns 404 for a missing village on POST and GET', async () => {
+      const url = '/api/v1/villages/9223372036854775807/names';
+      await request(http())
+        .post(url)
+        .set('Authorization', `Bearer ${tokens.editor}`)
+        .send({ name: 'Other', nameType: 'ALTERNATIVE' })
+        .expect(404);
+      await request(http())
+        .get(url)
+        .set('Authorization', `Bearer ${tokens.viewer}`)
+        .expect(404);
+    });
+
+    it.each(['abc', '0', '9223372036854775808'])(
+      'rejects invalid village id %s on POST and GET (400)',
+      async (id) => {
+        const url = `/api/v1/villages/${id}/names`;
+        await request(http())
+          .post(url)
+          .set('Authorization', `Bearer ${tokens.editor}`)
+          .send({ name: 'Other', nameType: 'ALTERNATIVE' })
+          .expect(400);
+        await request(http())
+          .get(url)
+          .set('Authorization', `Bearer ${tokens.viewer}`)
+          .expect(400);
+      },
+    );
+  });
+
+  describe('GET /villages search and pagination boundaries', () => {
+    const list = (query: Record<string, string | number>) =>
+      request(http())
+        .get('/api/v1/villages')
+        .set('Authorization', `Bearer ${tokens.viewer}`)
+        .query(query);
+
+    it('returns default pagination metadata', async () => {
+      const response = await list({}).expect(200);
+      const body = response.body as PaginatedVillagesBody;
+      expect(Array.isArray(body.items)).toBe(true);
+      expect(body.page).toBe(1);
+      expect(body.limit).toBe(10);
+      expect(typeof body.total).toBe('number');
+      expect(typeof body.totalPages).toBe('number');
+    });
+
+    it('searches Arabic village names', async () => {
+      const response = await list({ search: 'بيت أمر' }).expect(200);
+      const body = response.body as PaginatedVillagesBody;
+      expect(body.items.some((v) => v.id === createdVillageIds[0])).toBe(true);
+    });
+
+    it('searches English village names', async () => {
+      const response = await list({ search: uniqueSearch }).expect(200);
+      const body = response.body as PaginatedVillagesBody;
+      expect(body.items.map((v) => v.id)).toContain(createdVillageIds[0]);
+    });
+
+    it('searches alternative names without duplicate villages', async () => {
+      const response = await list({ search: uniqueAlternative }).expect(200);
+      const body = response.body as PaginatedVillagesBody;
+      expect(body.items.map((v) => v.id)).toContain(createdVillageIds[0]);
+      expect(
+        body.items.filter((v) => v.id === createdVillageIds[0]),
+      ).toHaveLength(1);
+    });
+
+    it('filters by governorate ID', async () => {
+      const response = await list({
+        governorateId: hebronId,
+        search: uniqueSearch,
+      }).expect(200);
+      expect(
+        (response.body as PaginatedVillagesBody).items.map((v) => v.id),
+      ).toContain(createdVillageIds[0]);
+    });
+
+    it('supports the maximum page size', async () => {
+      const response = await list({ page: 1, limit: 100 }).expect(200);
+      const body = response.body as PaginatedVillagesBody;
+      expect(body.limit).toBe(100);
+      expect(body.items.length).toBeLessThanOrEqual(100);
+    });
+
+    it('returns an empty page after the last page', async () => {
+      const response = await list({
+        search: uniqueSearch,
+        page: 99999,
+        limit: 1,
+      }).expect(200);
+      expect((response.body as PaginatedVillagesBody).items).toEqual([]);
+    });
+
+    it.each([
+      ['zero page', { page: 0 }],
+      ['negative page', { page: -1 }],
+      ['non-numeric page', { page: 'abc' }],
+      ['zero limit', { limit: 0 }],
+      ['limit above 100', { limit: 101 }],
+      ['invalid sortBy', { sortBy: 'DROP TABLE villages' }],
+      ['invalid sortOrder', { sortOrder: 'INVALID' }],
+      ['invalid governorateId', { governorateId: '9223372036854775808' }],
+    ])('rejects %s (400)', async (_label, query) => {
+      await list(query).expect(400);
+    });
+
+    it('sorts using a validated descending sort order', async () => {
+      const response = await list({
+        sortBy: 'nameEn',
+        sortOrder: 'DESC',
+        limit: 10,
+      }).expect(200);
+      expect((response.body as PaginatedVillagesBody).items).toEqual(
+        expect.any(Array),
+      );
+    });
+
+    it('treats SQL injection payload as literal search data', async () => {
+      const response = await list({ search: "' OR 1=1 --" }).expect(200);
+      const body = response.body as PaginatedVillagesBody;
+      expect(body.items).toEqual([]);
+      expect(body.total).toBe(0);
+      // Verify the table remains queryable after the malicious-looking input.
+      await list({ search: uniqueSearch }).expect(200);
+    });
+
+    it('treats wildcard characters as literals, not ILIKE patterns', async () => {
+      const response = await list({ search: '%_%' }).expect(200);
+      expect((response.body as PaginatedVillagesBody).items).toEqual([]);
     });
   });
 });

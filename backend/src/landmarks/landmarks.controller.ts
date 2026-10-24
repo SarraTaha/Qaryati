@@ -1,0 +1,56 @@
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiBadRequestResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import { RoleName } from '../identity/entities/role.entity';
+import { PositiveBigIntPipe } from '../common/pipes/positive-bigint.pipe';
+import { ErrorResponseDto } from '../common/dto/api-response.dto';
+import { LandmarksService } from './landmarks.service';
+import { CreateLandmarkDto } from './dto/create-landmarks.dto';
+import { Landmark } from './entities/landmarks.entity';
+
+@ApiTags('landmarks')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
+@ApiUnauthorizedResponse({ type: ErrorResponseDto })
+@Controller('villages/:villageId/landmarks')
+export class LandmarksController {
+  constructor(private readonly service: LandmarksService) {}
+
+  @Post()
+  @Roles(RoleName.Admin, RoleName.Editor)
+  @ApiOperation({ summary: 'Add a landmark record for a village' })
+  @ApiCreatedResponse({ type: Landmark })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiForbiddenResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  create(
+    @Param('villageId', PositiveBigIntPipe) villageId: string,
+    @Body() dto: CreateLandmarkDto,
+  ): Promise<Landmark> {
+    return this.service.create(villageId, dto);
+  }
+
+  @Get()
+  @Roles(RoleName.Admin, RoleName.Editor, RoleName.Viewer)
+  @ApiOperation({ summary: 'List village landmarks records' })
+  @ApiOkResponse({ type: Landmark, isArray: true })
+  @ApiBadRequestResponse({ type: ErrorResponseDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  list(
+    @Param('villageId', PositiveBigIntPipe) villageId: string,
+  ): Promise<Landmark[]> {
+    return this.service.list(villageId);
+  }
+}

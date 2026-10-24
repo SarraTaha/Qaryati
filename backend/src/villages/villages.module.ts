@@ -3,12 +3,13 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module';
 import { GovernoratesModule } from '../governorates/governorates.module';
 import { Village } from './entities/village.entity';
+import { VillageAlternativeName } from './entities/village-alternative-name.entity';
 import { VillagesController } from './villages.controller';
 import { VillagesService } from './villages.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Village]),
+    TypeOrmModule.forFeature([Village, VillageAlternativeName]),
     AuthModule,
     GovernoratesModule,
   ],

@@ -1,9 +1,11 @@
 import { ApiPropertyOptional, OmitType, PartialType } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { Coordinate } from './coordinate.decorator';
 import { CreateVillageDto } from './create-village.dto';
 
 /**
- * Prepared for the future update operation (no endpoint uses it yet).
+ * DTO for updating an existing village.
  *
  * Every field is optional. PartialType would add @IsOptional() to the
  * coordinates, which would switch off the "latitude and longitude together"
@@ -30,4 +32,18 @@ export class UpdateVillageDto extends PartialType(
   })
   @Coordinate('longitude')
   longitude?: string;
+
+  @ApiPropertyOptional({
+    description: 'Origin or meaning of the village name.',
+    example: 'Named after a historical landmark.',
+    maxLength: 2000,
+    nullable: true,
+  })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  nameOrigin?: string | null;
 }

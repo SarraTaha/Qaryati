@@ -20,7 +20,8 @@ export class Village {
 
   @Column({ name: 'name_en', type: 'text', nullable: true })
   nameEn!: string | null;
-
+  @Column({ name: 'name_origin', type: 'text', nullable: true })
+  nameOrigin!: string | null;
   @Column({ name: 'governorate_id', type: 'bigint' })
   governorateId!: string;
 

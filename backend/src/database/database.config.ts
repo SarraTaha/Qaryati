@@ -14,6 +14,8 @@ import { VillageHistory } from '../history/entities/village-history.entity';
 import { HistoricalEvent } from '../events/entities/events.entity';
 import { Landmark } from '../landmarks/entities/landmarks.entity';
 import { CulturalHeritage } from '../heritage/entities/heritage.entity';
+import { EconomicActivity } from '../economy/entities/economic-activity.entity';
+import { CommunityFacility } from '../facilities/entities/community-facility.entity';
 
 export function createDatabaseOptions(
   configService: ConfigService,
@@ -40,6 +42,8 @@ export function createDatabaseOptions(
       HistoricalEvent,
       Landmark,
       CulturalHeritage,
+      EconomicActivity,
+      CommunityFacility,
     ],
     migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     synchronize: false,

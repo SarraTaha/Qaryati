@@ -10,6 +10,12 @@ import { Village } from '../villages/entities/village.entity';
 import { VillageAlternativeName } from '../villages/entities/village-alternative-name.entity';
 import { PopulationRecord } from '../population/population-record.entity';
 import { AgriculturalProduct } from '../agriculture/entities/agricultural-product.entity';
+import { VillageHistory } from '../history/entities/village-history.entity';
+import { HistoricalEvent } from '../events/entities/events.entity';
+import { Landmark } from '../landmarks/entities/landmarks.entity';
+import { CulturalHeritage } from '../heritage/entities/heritage.entity';
+import { EconomicActivity } from '../economy/entities/economic-activity.entity';
+import { CommunityFacility } from '../facilities/entities/community-facility.entity';
 export default new DataSource({
   type: 'postgres',
   host: process.env.DATABASE_HOST ?? 'localhost',
@@ -28,6 +34,12 @@ export default new DataSource({
     VillageAlternativeName,
     PopulationRecord,
     AgriculturalProduct,
+    VillageHistory,
+    HistoricalEvent,
+    Landmark,
+    CulturalHeritage,
+    EconomicActivity,
+    CommunityFacility,
   ],
   migrations: [`${__dirname}/migrations/*{.ts,.js}`],
   synchronize: false,

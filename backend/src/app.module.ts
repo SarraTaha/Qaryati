@@ -15,6 +15,8 @@ import { HistoryModule } from './history/history.module';
 import { HistoricalEventsModule } from './events/events.module';
 import { LandmarksModule } from './landmarks/landmarks.module';
 import { HeritageModule } from './heritage/heritage.module';
+import { EconomyModule } from './economy/economy.module';
+import { FacilitiesModule } from './facilities/facilities.module';
 
 @Module({
   imports: [
@@ -36,6 +38,8 @@ import { HeritageModule } from './heritage/heritage.module';
     HistoricalEventsModule,
     LandmarksModule,
     HeritageModule,
+    EconomyModule,
+    FacilitiesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

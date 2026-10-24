@@ -10,6 +10,10 @@ import { Village } from '../villages/entities/village.entity';
 import { VillageAlternativeName } from '../villages/entities/village-alternative-name.entity';
 import { PopulationRecord } from '../population/population-record.entity';
 import { AgriculturalProduct } from '../agriculture/entities/agricultural-product.entity';
+import { VillageHistory } from '../history/entities/village-history.entity';
+import { HistoricalEvent } from '../events/entities/events.entity';
+import { Landmark } from '../landmarks/entities/landmarks.entity';
+import { CulturalHeritage } from '../heritage/entities/heritage.entity';
 
 export function createDatabaseOptions(
   configService: ConfigService,
@@ -32,6 +36,10 @@ export function createDatabaseOptions(
       VillageAlternativeName,
       PopulationRecord,
       AgriculturalProduct,
+      VillageHistory,
+      HistoricalEvent,
+      Landmark,
+      CulturalHeritage,
     ],
     migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     synchronize: false,

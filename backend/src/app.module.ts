@@ -11,6 +11,10 @@ import { GovernoratesModule } from './governorates/governorates.module';
 import { VillagesModule } from './villages/villages.module';
 import { PopulationModule } from './population/population.module';
 import { AgricultureModule } from './agriculture/agriculture.module';
+import { HistoryModule } from './history/history.module';
+import { HistoricalEventsModule } from './events/events.module';
+import { LandmarksModule } from './landmarks/landmarks.module';
+import { HeritageModule } from './heritage/heritage.module';
 
 @Module({
   imports: [
@@ -28,6 +32,10 @@ import { AgricultureModule } from './agriculture/agriculture.module';
     VillagesModule,
     PopulationModule,
     AgricultureModule,
+    HistoryModule,
+    HistoricalEventsModule,
+    LandmarksModule,
+    HeritageModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

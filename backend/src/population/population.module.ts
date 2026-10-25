@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { DomainAuditModule } from '../audit/domain-audit.module';
 import { AuthModule } from '../auth/auth.module';
 import { VillagesModule } from '../villages/villages.module';
 
@@ -12,6 +13,7 @@ import { PopulationService } from './population.service';
   imports: [
     TypeOrmModule.forFeature([PopulationRecord]),
     AuthModule,
+    DomainAuditModule,
     VillagesModule,
   ],
   controllers: [PopulationController],

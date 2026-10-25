@@ -4,7 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { DataSource, QueryFailedError, Repository } from 'typeorm';
+import { DomainAuditService } from '../audit/domain-audit.service';
+import {
+  DomainAuditAction,
+  DomainAuditEntityType,
+} from '../audit/entities/domain-audit-log.entity';
 import { VillagesService } from '../villages/villages.service';
 import { CreatePopulationRecordDto } from './dto/create-population-record.dto';
 import { PopulationRecordResponseDto } from './dto/population-record-response.dto';
@@ -16,11 +21,14 @@ export class PopulationService {
     @InjectRepository(PopulationRecord)
     private readonly records: Repository<PopulationRecord>,
     private readonly villagesService: VillagesService,
+    private readonly dataSource: DataSource,
+    private readonly domainAudit: DomainAuditService,
   ) {}
 
   async create(
     villageId: string,
     dto: CreatePopulationRecordDto,
+    actorUserId: string,
   ): Promise<PopulationRecordResponseDto> {
     await this.checkVillageExists(villageId);
 
@@ -37,14 +45,32 @@ export class PopulationService {
     }
 
     try {
-      const record = this.records.create({
-        villageId,
-        referenceYear: dto.referenceYear,
-        population: dto.population,
-        sourceReference: dto.sourceReference,
+      const saved = await this.dataSource.transaction(async (manager) => {
+        const record = manager.create(PopulationRecord, {
+          villageId,
+          referenceYear: dto.referenceYear,
+          population: dto.population,
+          sourceReference: dto.sourceReference,
+        });
+
+        const created = await manager.save(PopulationRecord, record);
+
+        await this.domainAudit.record(manager, {
+          actorUserId,
+          entityType: DomainAuditEntityType.PopulationRecord,
+          entityId: created.id,
+          action: DomainAuditAction.Create,
+          changes: {
+            villageId: created.villageId,
+            referenceYear: created.referenceYear,
+            population: created.population,
+            sourceReference: created.sourceReference,
+          },
+        });
+
+        return created;
       });
 
-      const saved = await this.records.save(record);
       return PopulationRecordResponseDto.fromEntity(saved);
     } catch (error) {
       if (

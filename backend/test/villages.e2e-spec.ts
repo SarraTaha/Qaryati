@@ -133,6 +133,10 @@ describe('Villages (e2e, requires database)', () => {
         [createdVillageIds],
       );
     }
+    await dataSource.query(
+      'DELETE FROM domain_audit_logs WHERE actor_user_id IN (SELECT id FROM users WHERE email = ANY($1))',
+      [Object.values(emails)],
+    );
     await dataSource.query('DELETE FROM users WHERE email = ANY($1)', [
       Object.values(emails),
     ]);

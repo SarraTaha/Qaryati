@@ -4,7 +4,7 @@ import {
   NotFoundException,
   UnprocessableEntityException,
 } from '@nestjs/common';
-import { QueryFailedError, type Repository } from 'typeorm';
+import { DataSource, QueryFailedError, type Repository } from 'typeorm';
 import type { GovernoratesService } from '../governorates/governorates.service';
 import type { CreateVillageAlternativeNameDto } from './dto/create-village-alternative-name.dto';
 import type { CreateVillageDto } from './dto/create-village.dto';
@@ -80,6 +80,8 @@ describe('VillagesService', () => {
   };
 
   let governorates: { existsById: jest.Mock };
+  let dataSource: { transaction: jest.Mock };
+  let domainAudit: { record: jest.Mock };
   let service: VillagesService;
 
   beforeEach(() => {
@@ -116,10 +118,27 @@ describe('VillagesService', () => {
       existsById: jest.fn().mockResolvedValue(true),
     };
 
+    dataSource = {
+      transaction: jest.fn(
+        async (callback: (manager: unknown) => Promise<unknown>) =>
+          callback({
+            create: (_entity: unknown, value: unknown): unknown =>
+              repo.create(value) as unknown,
+            save: (_entity: unknown, value: unknown): unknown =>
+              repo.save(value) as unknown,
+            findOne: (_entity: unknown, options: { where: { id: string } }) =>
+              repo.findOneBy(options.where) as unknown,
+          }),
+      ),
+    };
+    domainAudit = { record: jest.fn().mockResolvedValue({ id: '1' }) };
+
     service = new VillagesService(
       repo as unknown as Repository<Village>,
       governorates as unknown as GovernoratesService,
       alternativeNames as unknown as Repository<VillageAlternativeName>,
+      dataSource as unknown as DataSource,
+      domainAudit,
     );
   });
 
@@ -135,7 +154,7 @@ describe('VillagesService', () => {
     it('creates a village and returns the stored canonical row', async () => {
       repo.findOneBy.mockResolvedValue(storedVillage());
 
-      const result = await service.create(dto);
+      const result = await service.create(dto, '42');
 
       expect(governorates.existsById).toHaveBeenCalledWith('11');
       expect(repo.create).toHaveBeenCalledWith({
@@ -155,6 +174,41 @@ describe('VillagesService', () => {
       });
     });
 
+    it('records village creation with the JWT actor in the same transaction', async () => {
+      repo.findOneBy.mockResolvedValue(storedVillage());
+
+      await service.create(dto, '42');
+
+      expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+      expect(domainAudit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.any(Function) as unknown,
+          save: expect.any(Function) as unknown,
+        }),
+        expect.objectContaining({
+          actorUserId: '42',
+          entityType: 'VILLAGE',
+          entityId: '1',
+          action: 'CREATE',
+          changes: expect.objectContaining({
+            nameAr: dto.nameAr,
+            governorateId: '11',
+          }) as unknown,
+        }),
+      );
+    });
+    it('rejects village creation when audit recording fails', async () => {
+      domainAudit.record.mockRejectedValue(new Error('Audit write failed'));
+
+      await expect(service.create(dto, '42')).rejects.toThrow(
+        'Audit write failed',
+      );
+
+      expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+      expect(repo.save).toHaveBeenCalledTimes(1);
+      expect(domainAudit.record).toHaveBeenCalledTimes(1);
+      expect(repo.findOneBy).not.toHaveBeenCalled();
+    });
     it('stores missing optional fields as null', async () => {
       repo.findOneBy.mockResolvedValue(
         storedVillage({
@@ -164,10 +218,13 @@ describe('VillagesService', () => {
         }),
       );
 
-      await service.create({
-        nameAr: 'بيت أمر',
-        governorateId: '11',
-      });
+      await service.create(
+        {
+          nameAr: 'بيت أمر',
+          governorateId: '11',
+        },
+        '42',
+      );
 
       expect(repo.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -184,7 +241,7 @@ describe('VillagesService', () => {
       governorates.existsById.mockResolvedValue(false);
 
       await expect(
-        service.create({ ...dto, governorateId: '999' }),
+        service.create({ ...dto, governorateId: '999' }, '42'),
       ).rejects.toThrow(UnprocessableEntityException);
 
       expect(repo.save).not.toHaveBeenCalled();
@@ -193,7 +250,7 @@ describe('VillagesService', () => {
     it('maps a database foreign-key violation to the same error', async () => {
       repo.save.mockRejectedValue(databaseError('23503'));
 
-      await expect(service.create(dto)).rejects.toThrow(
+      await expect(service.create(dto, '42')).rejects.toThrow(
         UnprocessableEntityException,
       );
     });
@@ -201,12 +258,12 @@ describe('VillagesService', () => {
     it('rethrows unrelated database errors', async () => {
       repo.save.mockRejectedValue(databaseError('08006'));
 
-      await expect(service.create(dto)).rejects.toThrow(QueryFailedError);
+      await expect(service.create(dto, '42')).rejects.toThrow(QueryFailedError);
     });
 
     it('rejects a lone coordinate before touching the database', async () => {
       await expect(
-        service.create({ ...dto, longitude: undefined }),
+        service.create({ ...dto, longitude: undefined }, '42'),
       ).rejects.toThrow(BadRequestException);
 
       expect(governorates.existsById).not.toHaveBeenCalled();
@@ -214,9 +271,9 @@ describe('VillagesService', () => {
     });
 
     it('rejects out-of-range coordinates', async () => {
-      await expect(service.create({ ...dto, latitude: '91' })).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.create({ ...dto, latitude: '91' }, '42'),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -321,10 +378,14 @@ describe('VillagesService', () => {
       const village = storedVillage();
       repo.findOneBy.mockResolvedValue(village);
 
-      const result = await service.update('1', {
-        nameAr: 'بيت أُمّر',
-        nameOrigin: 'اسم تاريخي',
-      });
+      const result = await service.update(
+        '1',
+        {
+          nameAr: 'بيت أُمّر',
+          nameOrigin: 'اسم تاريخي',
+        },
+        '42',
+      );
 
       expect(repo.save).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -343,10 +404,49 @@ describe('VillagesService', () => {
       });
     });
 
+    it('records village updates with before and after values', async () => {
+      repo.findOneBy.mockResolvedValue(storedVillage());
+
+      await service.update('1', { nameEn: 'Updated Village' }, '42');
+
+      expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+      expect(domainAudit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          findOne: expect.any(Function) as unknown,
+          save: expect.any(Function) as unknown,
+        }),
+        expect.objectContaining({
+          actorUserId: '42',
+          entityType: 'VILLAGE',
+          entityId: '1',
+          action: 'UPDATE',
+          changes: {
+            before: expect.objectContaining({
+              nameEn: 'Beit Ummar',
+            }) as unknown,
+            after: expect.objectContaining({
+              nameEn: 'Updated Village',
+            }) as unknown,
+          },
+        }),
+      );
+    });
+    it('rejects village updates when audit recording fails', async () => {
+      repo.findOneBy.mockResolvedValue(storedVillage());
+      domainAudit.record.mockRejectedValue(new Error('Audit write failed'));
+
+      await expect(
+        service.update('1', { nameEn: 'Updated Village' }, '42'),
+      ).rejects.toThrow('Audit write failed');
+
+      expect(dataSource.transaction).toHaveBeenCalledTimes(1);
+      expect(repo.save).toHaveBeenCalledTimes(1);
+      expect(domainAudit.record).toHaveBeenCalledTimes(1);
+    });
     it('updates a governorate after confirming it exists', async () => {
       repo.findOneBy.mockResolvedValue(storedVillage());
 
-      await service.update('1', { governorateId: '12' });
+      await service.update('1', { governorateId: '12' }, '42');
 
       expect(governorates.existsById).toHaveBeenCalledWith('12');
       expect(repo.save).toHaveBeenCalledWith(
@@ -357,10 +457,14 @@ describe('VillagesService', () => {
     it('updates both coordinates together', async () => {
       repo.findOneBy.mockResolvedValue(storedVillage());
 
-      await service.update('1', {
-        latitude: '31.5',
-        longitude: '35.2',
-      });
+      await service.update(
+        '1',
+        {
+          latitude: '31.5',
+          longitude: '35.2',
+        },
+        '42',
+      );
 
       expect(repo.save).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -374,7 +478,7 @@ describe('VillagesService', () => {
       repo.findOneBy.mockResolvedValue(null);
 
       await expect(
-        service.update('999', { nameAr: 'اسم جديد' }),
+        service.update('999', { nameAr: 'اسم جديد' }, '42'),
       ).rejects.toThrow(NotFoundException);
 
       expect(repo.save).not.toHaveBeenCalled();
@@ -385,7 +489,7 @@ describe('VillagesService', () => {
       governorates.existsById.mockResolvedValue(false);
 
       await expect(
-        service.update('1', { governorateId: '999' }),
+        service.update('1', { governorateId: '999' }, '42'),
       ).rejects.toThrow(UnprocessableEntityException);
 
       expect(repo.save).not.toHaveBeenCalled();
@@ -394,9 +498,9 @@ describe('VillagesService', () => {
     it('rejects updating latitude without longitude', async () => {
       repo.findOneBy.mockResolvedValue(storedVillage());
 
-      await expect(service.update('1', { latitude: '31.5' })).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.update('1', { latitude: '31.5' }, '42'),
+      ).rejects.toThrow(BadRequestException);
 
       expect(repo.save).not.toHaveBeenCalled();
     });
@@ -404,9 +508,9 @@ describe('VillagesService', () => {
     it('rejects updating longitude without latitude', async () => {
       repo.findOneBy.mockResolvedValue(storedVillage());
 
-      await expect(service.update('1', { longitude: '35.2' })).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.update('1', { longitude: '35.2' }, '42'),
+      ).rejects.toThrow(BadRequestException);
 
       expect(repo.save).not.toHaveBeenCalled();
     });
@@ -415,10 +519,14 @@ describe('VillagesService', () => {
       repo.findOneBy.mockResolvedValue(storedVillage());
 
       await expect(
-        service.update('1', {
-          latitude: '91',
-          longitude: '35',
-        }),
+        service.update(
+          '1',
+          {
+            latitude: '91',
+            longitude: '35',
+          },
+          '42',
+        ),
       ).rejects.toThrow(BadRequestException);
 
       expect(repo.save).not.toHaveBeenCalled();
@@ -429,7 +537,7 @@ describe('VillagesService', () => {
       repo.save.mockRejectedValue(databaseError('23503'));
 
       await expect(
-        service.update('1', { governorateId: '12' }),
+        service.update('1', { governorateId: '12' }, '42'),
       ).rejects.toThrow(UnprocessableEntityException);
     });
 
@@ -437,9 +545,9 @@ describe('VillagesService', () => {
       repo.findOneBy.mockResolvedValue(storedVillage());
       repo.save.mockRejectedValue(databaseError('08006'));
 
-      await expect(service.update('1', { nameAr: 'اسم جديد' })).rejects.toThrow(
-        QueryFailedError,
-      );
+      await expect(
+        service.update('1', { nameAr: 'اسم جديد' }, '42'),
+      ).rejects.toThrow(QueryFailedError);
     });
   });
 

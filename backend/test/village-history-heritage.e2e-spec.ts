@@ -183,6 +183,16 @@ describe('Village History and Heritage (e2e)', () => {
       }
 
       if (dataSource?.isInitialized) {
+        // Remove audit records belonging to this test's users
+        // before deleting users referenced by the audit foreign key.
+        await dataSource.query(
+          `DELETE FROM domain_audit_logs
+           WHERE actor_user_id IN (
+             SELECT id FROM users WHERE email = ANY($1::text[])
+           )`,
+          [Object.values(emails)],
+        );
+
         await dataSource.query(
           'DELETE FROM users WHERE email = ANY($1::text[])',
           [Object.values(emails)],
@@ -462,7 +472,7 @@ describe('Village History and Heritage (e2e)', () => {
         .set('Authorization', `Bearer ${tokens.viewer}`)
         .expect(200);
 
-      expect(response.body).toEqual(
+      expect(response.body as IdBody[]).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
             villageId,

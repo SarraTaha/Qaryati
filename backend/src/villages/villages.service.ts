@@ -6,8 +6,13 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { DataSource, QueryFailedError, Repository } from 'typeorm';
 import { GovernoratesService } from '../governorates/governorates.service';
+import { DomainAuditService } from '../audit/domain-audit.service';
+import {
+  DomainAuditAction,
+  DomainAuditEntityType,
+} from '../audit/entities/domain-audit-log.entity';
 import { CreateVillageAlternativeNameDto } from './dto/create-village-alternative-name.dto';
 import { CreateVillageDto } from './dto/create-village.dto';
 import { VillageQueryDto, VillageSortBy } from './dto/village-query.dto';
@@ -43,9 +48,14 @@ export class VillagesService {
     private readonly governorates: GovernoratesService,
     @InjectRepository(VillageAlternativeName)
     private readonly alternativeNames: Repository<VillageAlternativeName>,
+    private readonly dataSource: DataSource,
+    private readonly domainAudit: DomainAuditService,
   ) {}
 
-  async create(dto: CreateVillageDto): Promise<VillageResponseDto> {
+  async create(
+    dto: CreateVillageDto,
+    actorUserId: string,
+  ): Promise<VillageResponseDto> {
     const latitude = dto.latitude ?? null;
     const longitude = dto.longitude ?? null;
 
@@ -55,8 +65,8 @@ export class VillagesService {
     let saved: Village;
 
     try {
-      saved = await this.villages.save(
-        this.villages.create({
+      saved = await this.dataSource.transaction(async (manager) => {
+        const village = manager.create(Village, {
           nameAr: dto.nameAr,
           nameEn: dto.nameEn ?? null,
           nameOrigin: null,
@@ -64,8 +74,27 @@ export class VillagesService {
           latitude,
           longitude,
           locationDescription: dto.locationDescription ?? null,
-        }),
-      );
+        });
+
+        const created = await manager.save(Village, village);
+
+        await this.domainAudit.record(manager, {
+          actorUserId,
+          entityType: DomainAuditEntityType.Village,
+          entityId: created.id,
+          action: DomainAuditAction.Create,
+          changes: {
+            nameAr: created.nameAr,
+            nameEn: created.nameEn,
+            governorateId: created.governorateId,
+            latitude: created.latitude,
+            longitude: created.longitude,
+            locationDescription: created.locationDescription,
+          },
+        });
+
+        return created;
+      });
     } catch (error) {
       if (this.isForeignKeyViolation(error)) {
         throw this.governorateNotFound(dto.governorateId);
@@ -75,7 +104,6 @@ export class VillagesService {
 
     return this.findOne(saved.id);
   }
-
   /**
    * Search villages, filter by governorate and return a paginated list.
    * Alternative names are matched using EXISTS so villages are never
@@ -149,51 +177,79 @@ export class VillagesService {
    * Updates only the fields explicitly provided by the caller.
    * Existing values remain unchanged when fields are omitted.
    */
-  async update(id: string, dto: UpdateVillageDto): Promise<VillageResponseDto> {
-    const village = await this.villages.findOneBy({ id });
-
-    if (!village) {
-      throw new NotFoundException(`Village with id ${id} was not found`);
-    }
-
-    if (dto.nameAr !== undefined) {
-      village.nameAr = dto.nameAr;
-    }
-
-    if (dto.nameEn !== undefined) {
-      village.nameEn = dto.nameEn;
-    }
-
-    if (dto.nameOrigin !== undefined) {
-      village.nameOrigin = dto.nameOrigin;
-    }
-
-    if (dto.locationDescription !== undefined) {
-      village.locationDescription = dto.locationDescription;
-    }
-
-    if (dto.governorateId !== undefined) {
-      await this.assertGovernorateExists(dto.governorateId);
-      village.governorateId = dto.governorateId;
-    }
-
-    const latitudeProvided = dto.latitude !== undefined;
-    const longitudeProvided = dto.longitude !== undefined;
-
-    if (latitudeProvided !== longitudeProvided) {
-      throw new BadRequestException(
-        'latitude and longitude must be provided together',
-      );
-    }
-
-    if (latitudeProvided && longitudeProvided) {
-      assertValidCoordinates(dto.latitude, dto.longitude);
-      village.latitude = dto.latitude ?? null;
-      village.longitude = dto.longitude ?? null;
-    }
-
+  async update(
+    id: string,
+    dto: UpdateVillageDto,
+    actorUserId: string,
+  ): Promise<VillageResponseDto> {
     try {
-      await this.villages.save(village);
+      await this.dataSource.transaction(async (manager) => {
+        const village = await manager.findOne(Village, {
+          where: { id },
+          lock: { mode: 'pessimistic_write' },
+        });
+
+        if (!village) {
+          throw new NotFoundException(`Village with id ${id} was not found`);
+        }
+
+        const before = {
+          nameAr: village.nameAr,
+          nameEn: village.nameEn,
+          nameOrigin: village.nameOrigin,
+          locationDescription: village.locationDescription,
+          governorateId: village.governorateId,
+          latitude: village.latitude,
+          longitude: village.longitude,
+        };
+
+        if (dto.nameAr !== undefined) village.nameAr = dto.nameAr;
+        if (dto.nameEn !== undefined) village.nameEn = dto.nameEn;
+        if (dto.nameOrigin !== undefined) village.nameOrigin = dto.nameOrigin;
+        if (dto.locationDescription !== undefined) {
+          village.locationDescription = dto.locationDescription;
+        }
+
+        if (dto.governorateId !== undefined) {
+          await this.assertGovernorateExists(dto.governorateId);
+          village.governorateId = dto.governorateId;
+        }
+
+        const latitudeProvided = dto.latitude !== undefined;
+        const longitudeProvided = dto.longitude !== undefined;
+
+        if (latitudeProvided !== longitudeProvided) {
+          throw new BadRequestException(
+            'latitude and longitude must be provided together',
+          );
+        }
+
+        if (latitudeProvided && longitudeProvided) {
+          assertValidCoordinates(dto.latitude, dto.longitude);
+          village.latitude = dto.latitude ?? null;
+          village.longitude = dto.longitude ?? null;
+        }
+
+        const after = {
+          nameAr: village.nameAr,
+          nameEn: village.nameEn,
+          nameOrigin: village.nameOrigin,
+          locationDescription: village.locationDescription,
+          governorateId: village.governorateId,
+          latitude: village.latitude,
+          longitude: village.longitude,
+        };
+
+        await manager.save(Village, village);
+
+        await this.domainAudit.record(manager, {
+          actorUserId,
+          entityType: DomainAuditEntityType.Village,
+          entityId: id,
+          action: DomainAuditAction.Update,
+          changes: { before, after },
+        });
+      });
     } catch (error) {
       if (
         dto.governorateId !== undefined &&
@@ -206,7 +262,6 @@ export class VillagesService {
 
     return this.findOne(id);
   }
-
   /**
    * Adds an alternative, historical, former or transliterated village name.
    */

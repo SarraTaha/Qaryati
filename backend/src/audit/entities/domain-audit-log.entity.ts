@@ -1,0 +1,43 @@
+﻿import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
+
+export enum DomainAuditAction {
+  Create = 'CREATE',
+  Update = 'UPDATE',
+}
+
+export enum DomainAuditEntityType {
+  Village = 'VILLAGE',
+  PopulationRecord = 'POPULATION_RECORD',
+}
+
+@Entity({ name: 'domain_audit_logs' })
+@Index('IDX_domain_audit_logs_entity', ['entityType', 'entityId'])
+@Index('IDX_domain_audit_logs_actor', ['actorUserId'])
+export class DomainAuditLog {
+  @PrimaryGeneratedColumn({ type: 'bigint' })
+  id!: string;
+
+  @Column({ name: 'actor_user_id', type: 'bigint' })
+  actorUserId!: string;
+
+  @Column({ name: 'entity_type', type: 'text' })
+  entityType!: DomainAuditEntityType;
+
+  @Column({ name: 'entity_id', type: 'bigint' })
+  entityId!: string;
+
+  @Column({ type: 'text' })
+  action!: DomainAuditAction;
+
+  @Column({ type: 'jsonb', default: {} })
+  changes!: Record<string, unknown>;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
+  createdAt!: Date;
+}

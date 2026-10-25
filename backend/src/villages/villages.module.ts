@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from '../auth/auth.module';
+import { DomainAuditModule } from '../audit/domain-audit.module';
 import { GovernoratesModule } from '../governorates/governorates.module';
 import { Village } from './entities/village.entity';
 import { VillageAlternativeName } from './entities/village-alternative-name.entity';
@@ -11,6 +12,7 @@ import { VillagesService } from './villages.service';
   imports: [
     TypeOrmModule.forFeature([Village, VillageAlternativeName]),
     AuthModule,
+    DomainAuditModule,
     GovernoratesModule,
   ],
   controllers: [VillagesController],

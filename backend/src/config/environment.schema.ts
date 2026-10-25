@@ -25,4 +25,29 @@ export const environmentValidationSchema = Joi.object({
     }),
   JWT_ACCESS_TTL: Joi.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: Joi.number().integer().min(1).max(90).default(7),
+
+  // External geocoding provider configuration
+  GEOCODING_BASE_URL: Joi.string()
+    .uri({ scheme: ['https'] })
+    .default('https://nominatim.openstreetmap.org'),
+  GEOCODING_TIMEOUT_MS: Joi.number()
+    .integer()
+    .min(1000)
+    .max(15000)
+    .default(5000),
+  GEOCODING_CACHE_TTL_SECONDS: Joi.number()
+    .integer()
+    .min(60)
+    .max(86400)
+    .default(86400),
+  GEOCODING_CACHE_MAX_ITEMS: Joi.number()
+    .integer()
+    .min(1)
+    .max(1000)
+    .default(500),
+  GEOCODING_USER_AGENT: Joi.string()
+    .trim()
+    .min(10)
+    .max(250)
+    .default('Qaryati-University-Project'),
 });

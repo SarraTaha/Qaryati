@@ -5,6 +5,7 @@ import { UserRole } from '../identity/entities/user-role.entity';
 import { User } from '../identity/entities/user.entity';
 import { RefreshToken } from '../auth/entities/refresh-token.entity';
 import { AuditLog } from '../identity/entities/audit-log.entity';
+import { DomainAuditLog } from '../audit/entities/domain-audit-log.entity';
 import { Governorate } from '../governorates/entities/governorate.entity';
 import { Village } from '../villages/entities/village.entity';
 import { VillageAlternativeName } from '../villages/entities/village-alternative-name.entity';
@@ -31,6 +32,7 @@ export default new DataSource({
     UserRole,
     RefreshToken,
     AuditLog,
+    DomainAuditLog,
     Governorate,
     Village,
     VillageAlternativeName,

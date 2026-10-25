@@ -28,6 +28,8 @@ import {
   ApiUnprocessableEntityResponse,
   getSchemaPath,
 } from '@nestjs/swagger';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -123,8 +125,11 @@ export class VillagesController {
       },
     },
   })
-  create(@Body() dto: CreateVillageDto): Promise<VillageResponseDto> {
-    return this.villagesService.create(dto);
+  create(
+    @Body() dto: CreateVillageDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<VillageResponseDto> {
+    return this.villagesService.create(dto, user.sub);
   }
 
   @Get()
@@ -263,8 +268,9 @@ export class VillagesController {
   update(
     @Param('id', PositiveBigIntPipe) id: string,
     @Body() dto: UpdateVillageDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<VillageResponseDto> {
-    return this.villagesService.update(id, dto);
+    return this.villagesService.update(id, dto, user.sub);
   }
 
   @Post(':id/names')

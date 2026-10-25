@@ -23,6 +23,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/auth.types';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
@@ -78,8 +80,9 @@ export class PopulationController {
   create(
     @Param('villageId', PositiveBigIntPipe) villageId: string,
     @Body() dto: CreatePopulationRecordDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<PopulationRecordResponseDto> {
-    return this.populationService.create(villageId, dto);
+    return this.populationService.create(villageId, dto, user.sub);
   }
 
   @Get()

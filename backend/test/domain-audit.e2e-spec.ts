@@ -45,10 +45,18 @@ describe('Domain Audit (e2e, requires database)', () => {
   const http = (): Server => app.getHttpServer() as Server;
 
   beforeAll(async () => {
-    // Safety: never run this test against the project's main database.
-    if (process.env.DATABASE_NAME !== 'qaryati_audit_test') {
+    // Safety: locally, use only the dedicated audit test database.
+    // GitHub Actions runs against its temporary PostgreSQL service.
+    const isDedicatedTestDb =
+      process.env.DATABASE_NAME === 'qaryati_audit_test';
+
+    const isGitHubActionsTestDb =
+      process.env.GITHUB_ACTIONS === 'true' &&
+      process.env.DATABASE_NAME === 'qaryati';
+
+    if (!isDedicatedTestDb && !isGitHubActionsTestDb) {
       throw new Error(
-        'Domain Audit E2E must run against qaryati_audit_test only',
+        'Domain Audit E2E requires qaryati_audit_test locally or the GitHub Actions test database',
       );
     }
 

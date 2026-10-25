@@ -160,6 +160,17 @@ describe('Village Relationships (e2e, requires database)', () => {
             [createdVillageIds],
           );
         }
+
+        // Remove audit records belonging to this test's users
+        // before deleting users referenced by the audit foreign key.
+        await dataSource.query(
+          `DELETE FROM domain_audit_logs
+           WHERE actor_user_id IN (
+             SELECT id FROM users WHERE email = ANY($1::text[])
+           )`,
+          [Object.values(emails)],
+        );
+
         await dataSource.query(
           `DELETE FROM users WHERE email = ANY($1::text[])`,
           [Object.values(emails)],

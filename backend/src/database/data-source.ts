@@ -16,6 +16,8 @@ import { Landmark } from '../landmarks/entities/landmarks.entity';
 import { CulturalHeritage } from '../heritage/entities/heritage.entity';
 import { EconomicActivity } from '../economy/entities/economic-activity.entity';
 import { CommunityFacility } from '../facilities/entities/community-facility.entity';
+import { VillageRelationship } from '../village-relationships/entities/village-relationship.entity';
+
 export default new DataSource({
   type: 'postgres',
   host: process.env.DATABASE_HOST ?? 'localhost',
@@ -40,6 +42,7 @@ export default new DataSource({
     CulturalHeritage,
     EconomicActivity,
     CommunityFacility,
+    VillageRelationship,
   ],
   migrations: [`${__dirname}/migrations/*{.ts,.js}`],
   synchronize: false,

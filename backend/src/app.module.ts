@@ -17,6 +17,7 @@ import { LandmarksModule } from './landmarks/landmarks.module';
 import { HeritageModule } from './heritage/heritage.module';
 import { EconomyModule } from './economy/economy.module';
 import { FacilitiesModule } from './facilities/facilities.module';
+import { VillageRelationshipsModule } from './village-relationships/village-relationships.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { FacilitiesModule } from './facilities/facilities.module';
     HeritageModule,
     EconomyModule,
     FacilitiesModule,
+    VillageRelationshipsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

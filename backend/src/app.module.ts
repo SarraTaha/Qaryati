@@ -18,6 +18,7 @@ import { HeritageModule } from './heritage/heritage.module';
 import { EconomyModule } from './economy/economy.module';
 import { FacilitiesModule } from './facilities/facilities.module';
 import { VillageRelationshipsModule } from './village-relationships/village-relationships.module';
+import { GeocodingModule } from './integrations/geocoding/geocoding.module';
 
 @Module({
   imports: [
@@ -42,6 +43,7 @@ import { VillageRelationshipsModule } from './village-relationships/village-rela
     EconomyModule,
     FacilitiesModule,
     VillageRelationshipsModule,
+    GeocodingModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

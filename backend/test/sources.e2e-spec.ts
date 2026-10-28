@@ -7,11 +7,6 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { correlationIdMiddleware } from '../src/common/correlation-id.middleware';
 import { HttpExceptionFilter } from '../src/common/http-exception.filter';
-import {
-  DomainAuditAction,
-  DomainAuditEntityType,
-  DomainAuditLog,
-} from '../src/audit/entities/domain-audit-log.entity';
 interface AuthBody {
   accessToken: string;
   user: { id: string };
@@ -33,7 +28,6 @@ describe('Sources (e2e, requires database)', () => {
   let app: INestApplication;
   let dataSource: DataSource;
 
-  let actorUserId: string;
   let editorToken: string;
   let viewerToken: string;
   let adminToken: string;
@@ -87,7 +81,6 @@ describe('Sources (e2e, requires database)', () => {
       })
       .expect(201);
 
-    actorUserId = (registration.body as AuthBody).user.id;
 
     await dataSource.query(
       `INSERT INTO user_roles (user_id, role_id)
@@ -265,8 +258,9 @@ describe('Sources (e2e, requires database)', () => {
     expect(result.limit).toBe(10);
     expect(result.total).toBeGreaterThanOrEqual(1);
     expect(result.totalPages).toBeGreaterThanOrEqual(1);
-    expect(result.items.some((source) => source.id === createdSourceIds[0]))
-      .toBe(true);
+    expect(
+      result.items.some((source) => source.id === createdSourceIds[0]),
+    ).toBe(true);
   });
   it('rejects a source without URL or reference', async () => {
     await request(http())
@@ -308,7 +302,7 @@ describe('Sources (e2e, requires database)', () => {
       .post('/api/v1/villages')
       .set('Authorization', `Bearer ${editorToken}`)
       .send({
-        nameAr: `Ã™â€šÃ˜Â±Ã™Å Ã˜Â© Ã˜Â§Ã˜Â®Ã˜ÂªÃ˜Â¨Ã˜Â§Ã˜Â± Ã˜Â­Ã™â€¦Ã˜Â§Ã™Å Ã˜Â© Ã˜Â§Ã™â€žÃ™â€¦Ã˜ÂµÃ˜Â¯Ã˜Â± ${stamp}`,
+        nameAr: `قرية اختبار حماية المصدر ${stamp}`,
         nameEn: `Source Restrict ${stamp}`,
         governorateId: governorate.id,
       })
@@ -374,7 +368,7 @@ describe('Sources (e2e, requires database)', () => {
         ),
       ).toBe(true);
 
-      const deleteLogs = await dataSource.query(
+      const deleteLogs: unknown = await dataSource.query(
         `SELECT id FROM domain_audit_logs
          WHERE entity_type = 'SOURCE'
            AND entity_id = $1::bigint
@@ -488,7 +482,7 @@ describe('Sources (e2e, requires database)', () => {
       .post('/api/v1/villages')
       .set('Authorization', `Bearer ${editorToken}`)
       .send({
-        nameAr: `Ã™â€šÃ˜Â±Ã™Å Ã˜Â© Ã˜Â§Ã˜Â®Ã˜ÂªÃ˜Â¨Ã˜Â§Ã˜Â± Ã˜Â§Ã™â€žÃ™â€¦Ã˜ÂµÃ˜Â§Ã˜Â¯Ã˜Â± ${stamp}`,
+        nameAr: `قرية اختبار المصادر ${stamp}`,
         nameEn: `Source Relations ${stamp}`,
         governorateId: governorate.id,
       })
@@ -543,7 +537,7 @@ describe('Sources (e2e, requires database)', () => {
           path: 'landmarks',
           method: 'post',
           body: {
-            nameAr: 'Ã™â€¦Ã˜Â¹Ã™â€žÃ™â€¦ Ã˜ÂªÃ˜Â§Ã˜Â±Ã™Å Ã˜Â®Ã™Å ',
+            nameAr: 'معلم تاريخي',
             landmarkType: 'HISTORIC_BUILDING',
             sourceReference: 'Legacy landmark reference',
           },
@@ -552,14 +546,25 @@ describe('Sources (e2e, requires database)', () => {
 
       for (const testCase of cases) {
         const url = `/api/v1/villages/${villageId}/${testCase.path}`;
-        const call = testCase.method === 'put'
-          ? request(http()).put(url)
-          : request(http()).post(url);
+        const call =
+          testCase.method === 'put'
+            ? request(http()).put(url)
+            : request(http()).post(url);
 
         const response = await call
           .set('Authorization', `Bearer ${editorToken}`)
           .send({ ...testCase.body, sourceId })
-          .expect((res) => { if (res.status !== (testCase.method === 'put' ? 200 : 201)) { throw new Error(testCase.path + ': HTTP ' + res.status + ' ' + JSON.stringify(res.body)); } });
+          .expect((res) => {
+            if (res.status !== (testCase.method === 'put' ? 200 : 201)) {
+              throw new Error(
+                testCase.path +
+                  ': HTTP ' +
+                  res.status +
+                  ' ' +
+                  JSON.stringify(res.body),
+              );
+            }
+          });
 
         expect((response.body as { sourceId: string }).sourceId).toBe(sourceId);
 
@@ -569,10 +574,12 @@ describe('Sources (e2e, requires database)', () => {
           .expect(200);
 
         const records = Array.isArray(readResponse.body)
-          ? readResponse.body as { sourceId: string }[]
+          ? (readResponse.body as { sourceId: string }[])
           : [readResponse.body as { sourceId: string }];
 
-        expect(records.some((record) => record.sourceId === sourceId)).toBe(true);
+        expect(records.some((record) => record.sourceId === sourceId)).toBe(
+          true,
+        );
       }
 
       await request(http())
@@ -608,5 +615,4 @@ describe('Sources (e2e, requires database)', () => {
       await dataSource.query('DELETE FROM villages WHERE id = $1', [villageId]);
     }
   }, 30000);
-
 });

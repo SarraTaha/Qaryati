@@ -1,4 +1,4 @@
-﻿import type { MigrationInterface, QueryRunner } from 'typeorm';
+import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class CreateSourcesAndProvenance1761610000000
   implements MigrationInterface
@@ -112,13 +112,20 @@ export class CreateSourcesAndProvenance1761610000000
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
-    const rows = await queryRunner.query(`
+    const rows: unknown = await queryRunner.query(`
       SELECT COUNT(*)::integer AS count
       FROM domain_audit_logs
       WHERE entity_type = 'SOURCE' OR action = 'DELETE'
     `);
 
-    if (Number(rows[0]?.count ?? 0) > 0) {
+    if (
+      Array.isArray(rows) &&
+      rows.length > 0 &&
+      typeof rows[0] === 'object' &&
+      rows[0] !== null &&
+      'count' in rows[0] &&
+      Number((rows[0] as { count: unknown }).count) > 0
+    ) {
       throw new Error(
         'Cannot revert sources migration while SOURCE or DELETE audit records exist. Review and resolve these records before rollback.',
       );

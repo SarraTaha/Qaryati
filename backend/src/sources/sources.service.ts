@@ -14,10 +14,7 @@ import {
 } from '../audit/entities/domain-audit-log.entity';
 
 import { CreateSourceDto } from './dto/create-source.dto';
-import {
-  SourcesQueryDto,
-  SourceSortBy,
-} from './dto/sources-query.dto';
+import { SourcesQueryDto, SourceSortBy } from './dto/sources-query.dto';
 import { SourceResponseDto } from './dto/source-response.dto';
 import { UpdateSourceDto } from './dto/update-source.dto';
 import { Source } from './entities/source.entity';
@@ -76,7 +73,7 @@ export class SourcesService {
       .getMany();
 
     return {
-      items: rows.map(SourceResponseDto.fromEntity),
+      items: rows.map((row) => SourceResponseDto.fromEntity(row)),
       page,
       limit,
       total,

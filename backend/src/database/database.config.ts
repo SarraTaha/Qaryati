@@ -10,6 +10,7 @@ import { Governorate } from '../governorates/entities/governorate.entity';
 import { Village } from '../villages/entities/village.entity';
 import { VillageAlternativeName } from '../villages/entities/village-alternative-name.entity';
 import { PopulationRecord } from '../population/population-record.entity';
+import { Source } from '../sources/entities/source.entity';
 import { AgriculturalProduct } from '../agriculture/entities/agricultural-product.entity';
 import { VillageHistory } from '../history/entities/village-history.entity';
 import { HistoricalEvent } from '../events/entities/events.entity';
@@ -40,6 +41,7 @@ export function createDatabaseOptions(
       Village,
       VillageAlternativeName,
       PopulationRecord,
+      Source,
       AgriculturalProduct,
       VillageHistory,
       HistoricalEvent,

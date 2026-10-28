@@ -1,6 +1,14 @@
-import { ApiProperty } from '@nestjs/swagger';
+﻿import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsInt, IsString, Length, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  Length,
+  Max,
+  Min,
+  ValidateBy,
+} from 'class-validator';
 
 export class CreatePopulationRecordDto {
   @ApiProperty({
@@ -34,4 +42,24 @@ export class CreatePopulationRecordDto {
   @IsString()
   @Length(1, 2000)
   sourceReference!: string;
+
+  @ApiPropertyOptional({
+    description: 'Optional source ID (positive BIGINT as a string)',
+    example: '1',
+    type: String,
+  })
+  @IsOptional()
+  @IsString()
+  @ValidateBy({
+    name: 'positiveBigInt',
+    validator: {
+      validate: (value: unknown) =>
+        typeof value === 'string' &&
+        /^[1-9]\d*$/.test(value) &&
+        value.length <= 19 &&
+        (value.length < 19 || value <= '9223372036854775807'),
+      defaultMessage: () => 'sourceId must be a valid positive BIGINT',
+    },
+  })
+  sourceId?: string;
 }

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+﻿import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { PopulationRecord } from '../population-record.entity';
 
 export class PopulationRecordResponseDto {
@@ -23,6 +23,15 @@ export class PopulationRecordResponseDto {
   @ApiProperty({ example: 'PCBS Census Report' })
   sourceReference!: string;
 
+  @ApiPropertyOptional({
+    description:
+      'Linked source ID, or null for records without a linked source',
+    example: '1',
+    type: String,
+    nullable: true,
+  })
+  sourceId!: string | null;
+
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: Date;
 
@@ -37,6 +46,7 @@ export class PopulationRecordResponseDto {
     dto.referenceYear = entity.referenceYear;
     dto.population = entity.population;
     dto.sourceReference = entity.sourceReference;
+    dto.sourceId = entity.sourceId;
     dto.createdAt = entity.createdAt;
     dto.updatedAt = entity.updatedAt;
 

@@ -1,10 +1,13 @@
-import {
+﻿import {
   Column,
   Entity,
   PrimaryGeneratedColumn,
   CreateDateColumn,
   UpdateDateColumn,
+  ManyToOne,
+  JoinColumn,
 } from 'typeorm';
+import { Source } from '../../sources/entities/source.entity';
 @Entity({ name: 'village_cultural_heritage' })
 export class CulturalHeritage {
   @PrimaryGeneratedColumn({ type: 'bigint' }) id!: string;
@@ -13,6 +16,13 @@ export class CulturalHeritage {
   @Column({ name: 'heritage_type', type: 'text' }) heritageType!: string;
   @Column({ name: 'description', type: 'text' }) description!: string;
   @Column({ name: 'source_reference', type: 'text' }) sourceReference!: string;
+
+  @Column({ name: 'source_id', type: 'bigint', nullable: true })
+  sourceId!: string | null;
+
+  @ManyToOne(() => Source, { nullable: true, onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'source_id' })
+  source?: Source | null;
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' })

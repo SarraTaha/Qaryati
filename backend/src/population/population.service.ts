@@ -1,4 +1,4 @@
-import {
+﻿import {
   ConflictException,
   Injectable,
   NotFoundException,
@@ -51,6 +51,7 @@ export class PopulationService {
           referenceYear: dto.referenceYear,
           population: dto.population,
           sourceReference: dto.sourceReference,
+          sourceId: dto.sourceId ?? null,
         });
 
         const created = await manager.save(PopulationRecord, record);
@@ -65,6 +66,7 @@ export class PopulationService {
             referenceYear: created.referenceYear,
             population: created.population,
             sourceReference: created.sourceReference,
+            sourceId: created.sourceId,
           },
         });
 
@@ -78,6 +80,15 @@ export class PopulationService {
         (error.driverError as { code?: string })?.code === '23505'
       ) {
         throw new ConflictException('Population record already exists');
+      }
+
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string })?.code === '23503'
+      ) {
+        throw new NotFoundException(
+          'Referenced source or village does not exist',
+        );
       }
 
       throw error;

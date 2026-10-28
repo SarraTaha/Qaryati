@@ -10,6 +10,7 @@ import { UsersModule } from './identity/users.module';
 import { GovernoratesModule } from './governorates/governorates.module';
 import { VillagesModule } from './villages/villages.module';
 import { PopulationModule } from './population/population.module';
+import { SourcesModule } from './sources/sources.module';
 import { AgricultureModule } from './agriculture/agriculture.module';
 import { HistoryModule } from './history/history.module';
 import { HistoricalEventsModule } from './events/events.module';
@@ -35,6 +36,7 @@ import { GeocodingModule } from './integrations/geocoding/geocoding.module';
     GovernoratesModule,
     VillagesModule,
     PopulationModule,
+    SourcesModule,
     AgricultureModule,
     HistoryModule,
     HistoricalEventsModule,

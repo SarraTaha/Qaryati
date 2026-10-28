@@ -1,10 +1,10 @@
-import {
+﻿import {
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 import { VillagesService } from '../villages/villages.service';
 import { VillageHistory } from './entities/village-history.entity';
 import { UpsertVillageHistoryDto } from './dto/upsert-village-history.dto';
@@ -37,12 +37,25 @@ export class HistoryService {
       throw new ConflictException(
         'Historical overview exists; replacing sourced history requires a revision workflow',
       );
-    return this.histories.save(
-      this.histories.create({
-        villageId,
-        overview: dto.overview,
-        sourceReference: dto.sourceReference,
-      }),
-    );
+    try {
+      return await this.histories.save(
+        this.histories.create({
+          villageId,
+          overview: dto.overview,
+          sourceReference: dto.sourceReference,
+          sourceId: dto.sourceId ?? null,
+        }),
+      );
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string })?.code === '23503'
+      ) {
+        throw new NotFoundException(
+          'Referenced source or village does not exist',
+        );
+      }
+      throw error;
+    }
   }
 }

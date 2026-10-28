@@ -1,10 +1,10 @@
-import {
+﻿import {
   BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 import { VillagesService } from '../villages/villages.service';
 import { HistoricalEvent } from './entities/events.entity';
 import { CreateHistoricalEventDto } from './dto/create-events.dto';
@@ -39,17 +39,30 @@ export class HistoricalEventsService {
       )
         throw new BadRequestException('Invalid calendar date');
     }
-    return this.repository.save(
-      this.repository.create({
-        villageId,
-        title: dto.title ?? null,
-        description: dto.description ?? null,
-        eventDate: dto.eventDate ?? null,
-        referenceYear: dto.referenceYear ?? null,
-        dateDescription: dto.dateDescription ?? null,
-        sourceReference: dto.sourceReference ?? null,
-      }),
-    );
+    try {
+      return await this.repository.save(
+        this.repository.create({
+          villageId,
+          title: dto.title ?? null,
+          description: dto.description ?? null,
+          eventDate: dto.eventDate ?? null,
+          referenceYear: dto.referenceYear ?? null,
+          dateDescription: dto.dateDescription ?? null,
+          sourceReference: dto.sourceReference ?? null,
+          sourceId: dto.sourceId ?? null,
+        }),
+      );
+    } catch (error) {
+      if (
+        error instanceof QueryFailedError &&
+        (error.driverError as { code?: string })?.code === '23503'
+      ) {
+        throw new NotFoundException(
+          'Referenced source or village does not exist',
+        );
+      }
+      throw error;
+    }
   }
 
   async list(villageId: string): Promise<HistoricalEvent[]> {

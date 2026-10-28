@@ -9,11 +9,13 @@
 export enum DomainAuditAction {
   Create = 'CREATE',
   Update = 'UPDATE',
+  Delete = 'DELETE',
 }
 
 export enum DomainAuditEntityType {
   Village = 'VILLAGE',
   PopulationRecord = 'POPULATION_RECORD',
+  Source = 'SOURCE',
 }
 
 @Entity({ name: 'domain_audit_logs' })

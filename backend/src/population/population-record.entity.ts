@@ -1,4 +1,4 @@
-import {
+﻿import {
   Check,
   Column,
   CreateDateColumn,
@@ -10,6 +10,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 import { Village } from '../villages/entities/village.entity';
+import { Source } from '../sources/entities/source.entity';
 
 @Entity({ name: 'population_records' })
 @Index('IDX_population_records_village_year', ['villageId', 'referenceYear'])
@@ -42,6 +43,13 @@ export class PopulationRecord {
 
   @Column({ name: 'source_reference', type: 'text' })
   sourceReference!: string;
+
+  @Column({ name: 'source_id', type: 'bigint', nullable: true })
+  sourceId!: string | null;
+
+  @ManyToOne(() => Source, { nullable: true, onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'source_id' })
+  source?: Source | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

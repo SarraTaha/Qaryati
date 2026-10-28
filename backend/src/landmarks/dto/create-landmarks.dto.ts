@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+﻿import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsIn,
   IsNotEmpty,
@@ -6,9 +6,10 @@ import {
   IsString,
   Matches,
   MaxLength,
+  ValidateBy,
 } from 'class-validator';
 export class CreateLandmarkDto {
-  @ApiProperty({ example: 'عين القرية' })
+  @ApiProperty({ example: 'Ø¹ÙŠÙ† Ø§Ù„Ù‚Ø±ÙŠØ©' })
   @IsString()
   @IsNotEmpty()
   @Matches(/\S/, { message: 'Value cannot be blank' })
@@ -64,6 +65,26 @@ export class CreateLandmarkDto {
   @Matches(/\S/, { message: 'Value cannot be blank' })
   @MaxLength(2000)
   sourceReference!: string;
+
+  @ApiPropertyOptional({
+    description: 'Optional linked source ID (positive BIGINT as a string)',
+    example: '1',
+    type: String,
+  })
+  @IsOptional()
+  @IsString()
+  @ValidateBy({
+    name: 'positiveBigInt',
+    validator: {
+      validate: (value: unknown) =>
+        typeof value === 'string' &&
+        /^[1-9]\d*$/.test(value) &&
+        value.length <= 19 &&
+        (value.length < 19 || value <= '9223372036854775807'),
+      defaultMessage: () => 'sourceId must be a valid positive BIGINT',
+    },
+  })
+  sourceId?: string;
 
   // Pair validation runs for each coordinate even when the partner is omitted.
 }

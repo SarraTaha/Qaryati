@@ -1,4 +1,4 @@
-import { DataSource, Repository } from 'typeorm';
+﻿import { DataSource, Repository } from 'typeorm';
 import { VillagesService } from '../villages/villages.service';
 import { PopulationRecord } from './population-record.entity';
 import { PopulationService } from './population.service';
@@ -71,6 +71,7 @@ describe('PopulationService', () => {
               Promise.resolve({
                 ...savedRecord,
                 ...value,
+                sourceId: value.sourceId ?? null,
               }),
           };
           return callback(manager);
@@ -112,6 +113,7 @@ describe('PopulationService', () => {
           referenceYear: 2020,
           population: 1500,
           sourceReference: 'PCBS Census Report',
+          sourceId: null,
         },
       }),
     );

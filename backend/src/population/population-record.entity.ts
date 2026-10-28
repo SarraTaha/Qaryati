@@ -11,6 +11,7 @@
 } from 'typeorm';
 import { Village } from '../villages/entities/village.entity';
 import { Source } from '../sources/entities/source.entity';
+import { VerificationFields } from '../verification/verification-fields';
 
 @Entity({ name: 'population_records' })
 @Index('IDX_population_records_village_year', ['villageId', 'referenceYear'])
@@ -50,6 +51,9 @@ export class PopulationRecord {
   @ManyToOne(() => Source, { nullable: true, onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'source_id' })
   source?: Source | null;
+
+  @Column(() => VerificationFields, { prefix: false })
+  verification!: VerificationFields;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

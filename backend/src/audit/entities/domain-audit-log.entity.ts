@@ -10,12 +10,20 @@ export enum DomainAuditAction {
   Create = 'CREATE',
   Update = 'UPDATE',
   Delete = 'DELETE',
+  Submit = 'SUBMIT',
+  Verify = 'VERIFY',
+  Reject = 'REJECT',
+  Revise = 'REVISE',
 }
 
 export enum DomainAuditEntityType {
   Village = 'VILLAGE',
   PopulationRecord = 'POPULATION_RECORD',
   Source = 'SOURCE',
+  HistoricalEvent = 'HISTORICAL_EVENT',
+  VillageHistory = 'VILLAGE_HISTORY',
+  Heritage = 'HERITAGE',
+  Landmark = 'LANDMARK',
 }
 
 @Entity({ name: 'domain_audit_logs' })

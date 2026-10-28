@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseEnumPipe,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBadRequestResponse,
@@ -7,6 +16,7 @@ import {
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -14,6 +24,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { RoleName } from '../identity/entities/role.entity';
+import { VerificationStatus } from '../verification/verification-workflow';
 import { PositiveBigIntPipe } from '../common/pipes/positive-bigint.pipe';
 import { ErrorResponseDto } from '../common/dto/api-response.dto';
 import { HistoricalEventsService } from './events.service';
@@ -43,6 +54,7 @@ export class HistoricalEventsController {
   }
 
   @Get()
+  @ApiQuery({ name: 'status', required: false, enum: VerificationStatus })
   @Roles(RoleName.Admin, RoleName.Editor, RoleName.Viewer)
   @ApiOperation({ summary: 'List village events records' })
   @ApiOkResponse({ type: HistoricalEvent, isArray: true })
@@ -50,7 +62,9 @@ export class HistoricalEventsController {
   @ApiNotFoundResponse({ type: ErrorResponseDto })
   list(
     @Param('villageId', PositiveBigIntPipe) villageId: string,
+    @Query('status', new ParseEnumPipe(VerificationStatus, { optional: true }))
+    status?: VerificationStatus,
   ): Promise<HistoricalEvent[]> {
-    return this.service.list(villageId);
+    return this.service.list(villageId, status);
   }
 }

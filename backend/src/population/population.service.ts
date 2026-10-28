@@ -11,6 +11,7 @@ import {
   DomainAuditEntityType,
 } from '../audit/entities/domain-audit-log.entity';
 import { VillagesService } from '../villages/villages.service';
+import { VerificationStatus } from '../verification/verification-workflow';
 import { CreatePopulationRecordDto } from './dto/create-population-record.dto';
 import { PopulationRecordResponseDto } from './dto/population-record-response.dto';
 import { PopulationRecord } from './population-record.entity';
@@ -97,11 +98,15 @@ export class PopulationService {
 
   async findByVillage(
     villageId: string,
+    status?: VerificationStatus,
   ): Promise<PopulationRecordResponseDto[]> {
     await this.checkVillageExists(villageId);
 
     const records = await this.records.find({
-      where: { villageId },
+      where: {
+        villageId,
+        ...(status !== undefined ? { verification: { status } } : {}),
+      },
       order: {
         referenceYear: 'ASC',
         id: 'ASC',

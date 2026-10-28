@@ -5,7 +5,9 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseEnumPipe,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -19,6 +21,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -31,6 +34,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { RoleName } from '../identity/entities/role.entity';
 import { PositiveBigIntPipe } from '../common/pipes/positive-bigint.pipe';
 import { ErrorResponseDto } from '../common/dto/api-response.dto';
+import { VerificationStatus } from '../verification/verification-workflow';
 
 import { CreatePopulationRecordDto } from './dto/create-population-record.dto';
 import { PopulationRecordResponseDto } from './dto/population-record-response.dto';
@@ -89,6 +93,8 @@ export class PopulationController {
   @Roles(RoleName.Admin, RoleName.Editor, RoleName.Viewer)
   @ApiOperation({
     summary: 'Get population history for a village',
+    description:
+      'Returns all records by default. Optionally filter by verification status.',
   })
   @ApiParam({
     name: 'villageId',
@@ -96,13 +102,19 @@ export class PopulationController {
     example: '1',
     description: 'Positive BIGINT village identifier',
   })
+  @ApiQuery({
+    name: 'status',
+    required: false,
+    enum: VerificationStatus,
+    description: 'Optional verification status filter',
+  })
   @ApiOkResponse({
     type: PopulationRecordResponseDto,
     isArray: true,
   })
   @ApiBadRequestResponse({
     type: ErrorResponseDto,
-    description: 'Invalid village ID.',
+    description: 'Invalid village ID or verification status.',
   })
   @ApiNotFoundResponse({
     type: ErrorResponseDto,
@@ -110,7 +122,9 @@ export class PopulationController {
   })
   findByVillage(
     @Param('villageId', PositiveBigIntPipe) villageId: string,
+    @Query('status', new ParseEnumPipe(VerificationStatus, { optional: true }))
+    status?: VerificationStatus,
   ): Promise<PopulationRecordResponseDto[]> {
-    return this.populationService.findByVillage(villageId);
+    return this.populationService.findByVillage(villageId, status);
   }
 }

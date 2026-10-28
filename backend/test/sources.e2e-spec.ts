@@ -72,7 +72,7 @@ describe('Sources (e2e, requires database)', () => {
     await app.init();
     dataSource = app.get(DataSource);
 
-    const registration = await request(http())
+    await request(http())
       .post('/api/v1/auth/register')
       .send({
         email,
@@ -80,7 +80,6 @@ describe('Sources (e2e, requires database)', () => {
         password,
       })
       .expect(201);
-
 
     await dataSource.query(
       `INSERT INTO user_roles (user_id, role_id)

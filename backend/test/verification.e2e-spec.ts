@@ -352,10 +352,6 @@ describe('Verification workflow (e2e, database-backed)', () => {
       .expect(400);
   });
 
-
-
-
-  
   it('rolls back the database update when audit recording fails', async () => {
     const auditService = app.get(DomainAuditService);
 
@@ -388,5 +384,4 @@ describe('Verification workflow (e2e, database-backed)', () => {
       auditSpy.mockRestore();
     }
   });
-
 });

@@ -27,6 +27,8 @@ import {
   FacilityType,
 } from './entities/community-facility.entity';
 import { FacilitiesService } from './facilities.service';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/auth.types';
 
 @ApiTags('facilities')
 @ApiBearerAuth()
@@ -45,8 +47,9 @@ export class FacilitiesController {
   create(
     @Param('villageId', PositiveBigIntPipe) villageId: string,
     @Body() dto: CreateCommunityFacilityDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<CommunityFacility> {
-    return this.facilitiesService.create(villageId, dto);
+    return this.facilitiesService.create(villageId, dto, user.sub);
   }
 
   @Get()

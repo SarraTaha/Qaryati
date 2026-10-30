@@ -21,6 +21,7 @@ import { FacilitiesModule } from './facilities/facilities.module';
 import { VillageRelationshipsModule } from './village-relationships/village-relationships.module';
 import { GeocodingModule } from './integrations/geocoding/geocoding.module';
 import { VerificationModule } from './verification/verification.module';
+import { PopulationConflictsModule } from './conflicts/population-conflicts.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -47,6 +48,7 @@ import { VerificationModule } from './verification/verification.module';
     VillageRelationshipsModule,
     GeocodingModule,
     VerificationModule,
+    PopulationConflictsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

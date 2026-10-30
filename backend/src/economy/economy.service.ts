@@ -1,6 +1,11 @@
 ﻿import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
+import { DomainAuditService } from '../audit/domain-audit.service';
+import {
+  DomainAuditAction,
+  DomainAuditEntityType,
+} from '../audit/entities/domain-audit-log.entity';
 import { VillagesService } from '../villages/villages.service';
 import { CreateEconomicActivityDto } from './dto/create-economic-activity.dto';
 import { EconomicActivity } from './entities/economic-activity.entity';
@@ -11,6 +16,8 @@ export class EconomyService {
     @InjectRepository(EconomicActivity)
     private readonly repository: Repository<EconomicActivity>,
     private readonly villagesService: VillagesService,
+    private readonly dataSource: DataSource,
+    private readonly domainAudit: DomainAuditService,
   ) {}
 
   private async requireVillage(villageId: string): Promise<void> {
@@ -24,19 +31,37 @@ export class EconomyService {
   async create(
     villageId: string,
     dto: CreateEconomicActivityDto,
+    actorUserId: string,
   ): Promise<EconomicActivity> {
     await this.requireVillage(villageId);
 
-    const activity = this.repository.create({
-      villageId,
-      nameAr: dto.nameAr,
-      nameEn: dto.nameEn ?? null,
-      activityType: dto.activityType,
-      description: dto.description ?? null,
-      sourceReference: dto.sourceReference ?? null,
+    return this.dataSource.transaction(async (manager) => {
+      const activity = await manager.save(
+        EconomicActivity,
+        manager.create(EconomicActivity, {
+          villageId,
+          nameAr: dto.nameAr,
+          nameEn: dto.nameEn ?? null,
+          activityType: dto.activityType,
+          description: dto.description ?? null,
+          sourceReference: dto.sourceReference ?? null,
+        }),
+      );
+      await this.domainAudit.record(manager, {
+        actorUserId,
+        entityType: DomainAuditEntityType.EconomicActivity,
+        entityId: activity.id,
+        action: DomainAuditAction.Create,
+        changes: {
+          villageId,
+          nameAr: activity.nameAr,
+          nameEn: activity.nameEn,
+          activityType: activity.activityType,
+          sourceReference: activity.sourceReference,
+        },
+      });
+      return activity;
     });
-
-    return this.repository.save(activity);
   }
 
   async findByVillage(villageId: string): Promise<EconomicActivity[]> {

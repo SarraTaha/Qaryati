@@ -15,6 +15,7 @@ import { VerificationStatus } from '../verification/verification-workflow';
 import { CreatePopulationRecordDto } from './dto/create-population-record.dto';
 import { PopulationRecordResponseDto } from './dto/population-record-response.dto';
 import { PopulationRecord } from './population-record.entity';
+import { PopulationConflictsService } from '../conflicts/population-conflicts.service';
 
 @Injectable()
 export class PopulationService {
@@ -24,6 +25,7 @@ export class PopulationService {
     private readonly villagesService: VillagesService,
     private readonly dataSource: DataSource,
     private readonly domainAudit: DomainAuditService,
+    private readonly conflicts: PopulationConflictsService,
   ) {}
 
   async create(
@@ -70,6 +72,13 @@ export class PopulationService {
             sourceId: created.sourceId,
           },
         });
+
+        await this.conflicts.detectWithinTransaction(
+          manager,
+          villageId,
+          dto.referenceYear,
+          actorUserId,
+        );
 
         return created;
       });

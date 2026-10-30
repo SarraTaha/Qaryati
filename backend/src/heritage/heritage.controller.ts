@@ -30,6 +30,8 @@ import { ErrorResponseDto } from '../common/dto/api-response.dto';
 import { HeritageService } from './heritage.service';
 import { CreateCulturalHeritageDto } from './dto/create-heritage.dto';
 import { CulturalHeritage } from './entities/heritage.entity';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/auth.types';
 
 @ApiTags('heritage')
 @ApiBearerAuth()
@@ -49,8 +51,9 @@ export class HeritageController {
   create(
     @Param('villageId', PositiveBigIntPipe) villageId: string,
     @Body() dto: CreateCulturalHeritageDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<CulturalHeritage> {
-    return this.service.create(villageId, dto);
+    return this.service.create(villageId, dto, user.sub);
   }
 
   @Get()

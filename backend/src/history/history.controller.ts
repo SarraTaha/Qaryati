@@ -19,6 +19,8 @@ import { ErrorResponseDto } from '../common/dto/api-response.dto';
 import { HistoryService } from './history.service';
 import { VillageHistory } from './entities/village-history.entity';
 import { UpsertVillageHistoryDto } from './dto/upsert-village-history.dto';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/auth.types';
 @ApiTags('history')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -52,7 +54,8 @@ export class HistoryController {
   put(
     @Param('villageId', PositiveBigIntPipe) id: string,
     @Body() dto: UpsertVillageHistoryDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<VillageHistory> {
-    return this.service.put(id, dto);
+    return this.service.put(id, dto, user.sub);
   }
 }

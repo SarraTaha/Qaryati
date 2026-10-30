@@ -1,6 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
+import { DomainAuditService } from '../audit/domain-audit.service';
+import {
+  DomainAuditAction,
+  DomainAuditEntityType,
+} from '../audit/entities/domain-audit-log.entity';
 import { VillagesService } from '../villages/villages.service';
 import { CreateAgriculturalProductDto } from './dto/create-agricultural-product.dto';
 import { AgriculturalProduct } from './entities/agricultural-product.entity';
@@ -11,23 +16,42 @@ export class AgricultureService {
     @InjectRepository(AgriculturalProduct)
     private readonly products: Repository<AgriculturalProduct>,
     private readonly villagesService: VillagesService,
+    private readonly dataSource: DataSource,
+    private readonly domainAudit: DomainAuditService,
   ) {}
 
   async create(
     villageId: string,
     dto: CreateAgriculturalProductDto,
+    actorUserId: string,
   ): Promise<AgriculturalProduct> {
     await this.checkVillageExists(villageId);
 
-    const product = this.products.create({
-      villageId,
-      nameAr: dto.nameAr,
-      nameEn: dto.nameEn ?? null,
-      description: dto.description ?? null,
-      sourceReference: dto.sourceReference ?? null,
+    return this.dataSource.transaction(async (manager) => {
+      const product = await manager.save(
+        AgriculturalProduct,
+        manager.create(AgriculturalProduct, {
+          villageId,
+          nameAr: dto.nameAr,
+          nameEn: dto.nameEn ?? null,
+          description: dto.description ?? null,
+          sourceReference: dto.sourceReference ?? null,
+        }),
+      );
+      await this.domainAudit.record(manager, {
+        actorUserId,
+        entityType: DomainAuditEntityType.AgriculturalProduct,
+        entityId: product.id,
+        action: DomainAuditAction.Create,
+        changes: {
+          villageId,
+          nameAr: product.nameAr,
+          nameEn: product.nameEn,
+          sourceReference: product.sourceReference,
+        },
+      });
+      return product;
     });
-
-    return this.products.save(product);
   }
 
   async findByVillage(villageId: string): Promise<AgriculturalProduct[]> {

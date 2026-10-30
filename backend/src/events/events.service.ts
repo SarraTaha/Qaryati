@@ -5,7 +5,12 @@ import {
 } from '@nestjs/common';
 import { VerificationStatus } from '../verification/verification-workflow';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { DataSource, QueryFailedError, Repository } from 'typeorm';
+import { DomainAuditService } from '../audit/domain-audit.service';
+import {
+  DomainAuditAction,
+  DomainAuditEntityType,
+} from '../audit/entities/domain-audit-log.entity';
 import { VillagesService } from '../villages/villages.service';
 import { HistoricalEvent } from './entities/events.entity';
 import { CreateHistoricalEventDto } from './dto/create-events.dto';
@@ -16,6 +21,8 @@ export class HistoricalEventsService {
     @InjectRepository(HistoricalEvent)
     private readonly repository: Repository<HistoricalEvent>,
     private readonly villages: VillagesService,
+    private readonly dataSource: DataSource,
+    private readonly domainAudit: DomainAuditService,
   ) {}
 
   private async requireVillage(villageId: string): Promise<void> {
@@ -26,6 +33,7 @@ export class HistoricalEventsService {
   async create(
     villageId: string,
     dto: CreateHistoricalEventDto,
+    actorUserId: string,
   ): Promise<HistoricalEvent> {
     await this.requireVillage(villageId);
     if (!dto.eventDate && dto.referenceYear == null && !dto.dateDescription)
@@ -41,18 +49,35 @@ export class HistoricalEventsService {
         throw new BadRequestException('Invalid calendar date');
     }
     try {
-      return await this.repository.save(
-        this.repository.create({
-          villageId,
-          title: dto.title ?? null,
-          description: dto.description ?? null,
-          eventDate: dto.eventDate ?? null,
-          referenceYear: dto.referenceYear ?? null,
-          dateDescription: dto.dateDescription ?? null,
-          sourceReference: dto.sourceReference ?? null,
-          sourceId: dto.sourceId ?? null,
-        }),
-      );
+      return await this.dataSource.transaction(async (manager) => {
+        const created = await manager.save(
+          HistoricalEvent,
+          manager.create(HistoricalEvent, {
+            villageId,
+            title: dto.title ?? null,
+            description: dto.description ?? null,
+            eventDate: dto.eventDate ?? null,
+            referenceYear: dto.referenceYear ?? null,
+            dateDescription: dto.dateDescription ?? null,
+            sourceReference: dto.sourceReference ?? null,
+            sourceId: dto.sourceId ?? null,
+          }),
+        );
+        await this.domainAudit.record(manager, {
+          actorUserId,
+          entityType: DomainAuditEntityType.HistoricalEvent,
+          entityId: created.id,
+          action: DomainAuditAction.Create,
+          changes: {
+            villageId,
+            title: created.title,
+            eventDate: created.eventDate,
+            referenceYear: created.referenceYear,
+            sourceId: created.sourceId,
+          },
+        });
+        return created;
+      });
     } catch (error) {
       if (
         error instanceof QueryFailedError &&

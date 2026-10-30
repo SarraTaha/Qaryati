@@ -5,7 +5,12 @@ import {
 } from '@nestjs/common';
 import { VerificationStatus } from '../verification/verification-workflow';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { DataSource, QueryFailedError, Repository } from 'typeorm';
+import { DomainAuditService } from '../audit/domain-audit.service';
+import {
+  DomainAuditAction,
+  DomainAuditEntityType,
+} from '../audit/entities/domain-audit-log.entity';
 import { VillagesService } from '../villages/villages.service';
 import { Landmark } from './entities/landmarks.entity';
 import { CreateLandmarkDto } from './dto/create-landmarks.dto';
@@ -16,6 +21,8 @@ export class LandmarksService {
     @InjectRepository(Landmark)
     private readonly repository: Repository<Landmark>,
     private readonly villages: VillagesService,
+    private readonly dataSource: DataSource,
+    private readonly domainAudit: DomainAuditService,
   ) {}
 
   private async requireVillage(villageId: string): Promise<void> {
@@ -23,7 +30,11 @@ export class LandmarksService {
       throw new NotFoundException('Village not found');
   }
 
-  async create(villageId: string, dto: CreateLandmarkDto): Promise<Landmark> {
+  async create(
+    villageId: string,
+    dto: CreateLandmarkDto,
+    actorUserId: string,
+  ): Promise<Landmark> {
     await this.requireVillage(villageId);
     if ((dto.latitude == null) !== (dto.longitude == null))
       throw new BadRequestException(
@@ -38,19 +49,36 @@ export class LandmarksService {
     )
       throw new BadRequestException('Coordinates outside permitted range');
     try {
-      return await this.repository.save(
-        this.repository.create({
-          villageId,
-          nameAr: dto.nameAr ?? null,
-          nameEn: dto.nameEn ?? null,
-          landmarkType: dto.landmarkType ?? null,
-          description: dto.description ?? null,
-          latitude: dto.latitude ?? null,
-          longitude: dto.longitude ?? null,
-          sourceReference: dto.sourceReference ?? null,
-          sourceId: dto.sourceId ?? null,
-        }),
-      );
+      return await this.dataSource.transaction(async (manager) => {
+        const created = await manager.save(
+          Landmark,
+          manager.create(Landmark, {
+            villageId,
+            nameAr: dto.nameAr ?? null,
+            nameEn: dto.nameEn ?? null,
+            landmarkType: dto.landmarkType ?? null,
+            description: dto.description ?? null,
+            latitude: dto.latitude ?? null,
+            longitude: dto.longitude ?? null,
+            sourceReference: dto.sourceReference ?? null,
+            sourceId: dto.sourceId ?? null,
+          }),
+        );
+        await this.domainAudit.record(manager, {
+          actorUserId,
+          entityType: DomainAuditEntityType.Landmark,
+          entityId: created.id,
+          action: DomainAuditAction.Create,
+          changes: {
+            villageId,
+            nameAr: created.nameAr,
+            nameEn: created.nameEn,
+            landmarkType: created.landmarkType,
+            sourceId: created.sourceId,
+          },
+        });
+        return created;
+      });
     } catch (error) {
       if (
         error instanceof QueryFailedError &&

@@ -127,6 +127,34 @@ export class VerificationService {
     }
 
     if (action === 'VERIFY') {
+      if (auditType === DomainAuditEntityType.PopulationRecord) {
+        const conflictRows: unknown = await manager.query(
+          `SELECT pc.status, pc.accepted_claim_id::text AS "acceptedClaimId"
+           FROM population_conflict_claims pcc
+           JOIN population_conflicts pc ON pc.id = pcc.conflict_id
+           WHERE pcc.population_record_id = $1::bigint`,
+          [record.id],
+        );
+        const populationConflict = (
+          conflictRows as Array<{
+            status: 'UNRESOLVED' | 'RESOLVED';
+            acceptedClaimId: string | null;
+          }>
+        )[0];
+        if (populationConflict?.status === 'UNRESOLVED') {
+          throw new ConflictException(
+            'Population claim belongs to an unresolved conflict',
+          );
+        }
+        if (
+          populationConflict?.status === 'RESOLVED' &&
+          populationConflict.acceptedClaimId !== record.id
+        ) {
+          throw new ConflictException(
+            'Only the accepted population claim may be verified',
+          );
+        }
+      }
       if (!record.sourceId) {
         throw new BadRequestException(
           'A structured source is required before verification',

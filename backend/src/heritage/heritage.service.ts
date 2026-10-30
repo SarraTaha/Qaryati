@@ -1,7 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { VerificationStatus } from '../verification/verification-workflow';
 import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { DataSource, QueryFailedError, Repository } from 'typeorm';
+import { DomainAuditService } from '../audit/domain-audit.service';
+import {
+  DomainAuditAction,
+  DomainAuditEntityType,
+} from '../audit/entities/domain-audit-log.entity';
 import { VillagesService } from '../villages/villages.service';
 import { CulturalHeritage } from './entities/heritage.entity';
 import { CreateCulturalHeritageDto } from './dto/create-heritage.dto';
@@ -12,6 +17,8 @@ export class HeritageService {
     @InjectRepository(CulturalHeritage)
     private readonly repository: Repository<CulturalHeritage>,
     private readonly villages: VillagesService,
+    private readonly dataSource: DataSource,
+    private readonly domainAudit: DomainAuditService,
   ) {}
 
   private async requireVillage(villageId: string): Promise<void> {
@@ -22,20 +29,37 @@ export class HeritageService {
   async create(
     villageId: string,
     dto: CreateCulturalHeritageDto,
+    actorUserId: string,
   ): Promise<CulturalHeritage> {
     await this.requireVillage(villageId);
 
     try {
-      return await this.repository.save(
-        this.repository.create({
-          villageId,
-          title: dto.title ?? null,
-          heritageType: dto.heritageType ?? null,
-          description: dto.description ?? null,
-          sourceReference: dto.sourceReference ?? null,
-          sourceId: dto.sourceId ?? null,
-        }),
-      );
+      return await this.dataSource.transaction(async (manager) => {
+        const created = await manager.save(
+          CulturalHeritage,
+          manager.create(CulturalHeritage, {
+            villageId,
+            title: dto.title ?? null,
+            heritageType: dto.heritageType ?? null,
+            description: dto.description ?? null,
+            sourceReference: dto.sourceReference ?? null,
+            sourceId: dto.sourceId ?? null,
+          }),
+        );
+        await this.domainAudit.record(manager, {
+          actorUserId,
+          entityType: DomainAuditEntityType.Heritage,
+          entityId: created.id,
+          action: DomainAuditAction.Create,
+          changes: {
+            villageId,
+            title: created.title,
+            heritageType: created.heritageType,
+            sourceId: created.sourceId,
+          },
+        });
+        return created;
+      });
     } catch (error) {
       if (
         error instanceof QueryFailedError &&

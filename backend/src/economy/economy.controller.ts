@@ -14,6 +14,8 @@ import { PositiveBigIntPipe } from '../common/pipes/positive-bigint.pipe';
 import { CreateEconomicActivityDto } from './dto/create-economic-activity.dto';
 import { EconomicActivity } from './entities/economic-activity.entity';
 import { EconomyService } from './economy.service';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/auth.types';
 
 @ApiTags('economy')
 @ApiBearerAuth()
@@ -32,8 +34,9 @@ export class EconomyController {
   create(
     @Param('villageId', PositiveBigIntPipe) villageId: string,
     @Body() dto: CreateEconomicActivityDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<EconomicActivity> {
-    return this.economyService.create(villageId, dto);
+    return this.economyService.create(villageId, dto, user.sub);
   }
 
   @Get()

@@ -30,6 +30,8 @@ import { ErrorResponseDto } from '../common/dto/api-response.dto';
 import { LandmarksService } from './landmarks.service';
 import { CreateLandmarkDto } from './dto/create-landmarks.dto';
 import { Landmark } from './entities/landmarks.entity';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/auth.types';
 
 @ApiTags('landmarks')
 @ApiBearerAuth()
@@ -49,8 +51,9 @@ export class LandmarksController {
   create(
     @Param('villageId', PositiveBigIntPipe) villageId: string,
     @Body() dto: CreateLandmarkDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<Landmark> {
-    return this.service.create(villageId, dto);
+    return this.service.create(villageId, dto, user.sub);
   }
 
   @Get()

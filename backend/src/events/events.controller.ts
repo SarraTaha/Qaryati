@@ -30,6 +30,8 @@ import { ErrorResponseDto } from '../common/dto/api-response.dto';
 import { HistoricalEventsService } from './events.service';
 import { CreateHistoricalEventDto } from './dto/create-events.dto';
 import { HistoricalEvent } from './entities/events.entity';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/auth.types';
 
 @ApiTags('events')
 @ApiBearerAuth()
@@ -49,8 +51,9 @@ export class HistoricalEventsController {
   create(
     @Param('villageId', PositiveBigIntPipe) villageId: string,
     @Body() dto: CreateHistoricalEventDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<HistoricalEvent> {
-    return this.service.create(villageId, dto);
+    return this.service.create(villageId, dto, user.sub);
   }
 
   @Get()

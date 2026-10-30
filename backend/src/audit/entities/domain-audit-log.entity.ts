@@ -14,6 +14,9 @@ export enum DomainAuditAction {
   Verify = 'VERIFY',
   Reject = 'REJECT',
   Revise = 'REVISE',
+  Detect = 'DETECT',
+  Resolve = 'RESOLVE',
+  Reopen = 'REOPEN',
 }
 
 export enum DomainAuditEntityType {
@@ -24,6 +27,10 @@ export enum DomainAuditEntityType {
   VillageHistory = 'VILLAGE_HISTORY',
   Heritage = 'HERITAGE',
   Landmark = 'LANDMARK',
+  AgriculturalProduct = 'AGRICULTURAL_PRODUCT',
+  EconomicActivity = 'ECONOMIC_ACTIVITY',
+  CommunityFacility = 'COMMUNITY_FACILITY',
+  PopulationConflict = 'POPULATION_CONFLICT',
 }
 
 @Entity({ name: 'domain_audit_logs' })

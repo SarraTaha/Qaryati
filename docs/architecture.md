@@ -1,137 +1,50 @@
 # Architecture
 
-## Architectural style
+Qaryati is a NestJS modular monolith. Controllers form the authenticated REST
+boundary; services own use cases and transactions; TypeORM persists to
+PostgreSQL. Domain modules do not call the external geocoder directly.
 
-Qaryati uses a modular monolith. The system is deployed as one backend application and one frontend application, while backend capabilities are divided into cohesive domain modules.
-
-```text
-React frontend
-      |
-      | HTTPS / JSON
-      v
-NestJS REST API
-      |
-      +-- Authentication and authorization
-      +-- Village identity and geography
-      +-- Population and provenance
-      +-- History, heritage, and landmarks
-      +-- Economy and facilities
-      +-- Verification and audit
-      +-- Geocoding provider adapter
-      |
-      v
-PostgreSQL
+```mermaid
+flowchart LR
+  Client[Web / API clients] -->|HTTPS JSON + JWT| API[NestJS API boundary]
+  API --> Auth[Auth + RBAC]
+  API --> Villages[Villages / geography]
+  API --> Sources[Sources / provenance]
+  API --> Population[Population]
+  API --> Knowledge[History / events / heritage / landmarks]
+  API --> Community[Agriculture / economy / facilities]
+  API --> Verification[Verification workflow]
+  API --> Conflicts[Population conflict review]
+  API --> Geo[Geocoding adapter]
+  Population --> Conflicts
+  Conflicts --> Verification
+  Villages --> Audit[Domain audit]
+  Sources --> Audit
+  Population --> Audit
+  Knowledge --> Audit
+  Community --> Audit
+  Verification --> Audit
+  Conflicts --> Audit
+  Villages --> DB[(PostgreSQL 17)]
+  Sources --> DB
+  Population --> DB
+  Knowledge --> DB
+  Community --> DB
+  Verification --> DB
+  Conflicts --> DB
+  Audit --> DB
+  Geo -->|bounded outbound search| Nominatim[OpenStreetMap Nominatim]
 ```
 
-## Backend modules
+## Transaction boundaries
 
-```text
-src/
-|-- auth/
-|-- users/
-|-- villages/
-|-- governorates/
-|-- population/
-|-- history/
-|-- landmarks/
-|-- heritage/
-|-- economy/
-|-- facilities/
-|-- sources/
-|-- verification/
-|-- audit/
-|-- integrations/
-|   `-- geocoding/
-|-- common/
-|-- config/
-`-- database/
-```
+- Audited writes persist the domain row and audit row with the same TypeORM
+  `EntityManager`; an audit failure rolls back the business write.
+- Verification locks the record, validates the transition, updates it and writes
+  the transition audit before commit.
+- Conflict resolution locks the conflict and every claim, verifies membership
+  and structured provenance, updates all verification states, stores the decision
+  and writes its audit. A concurrent second decision observes `RESOLVED`.
 
-Each business module may contain controllers, application services, entities, repositories, DTOs, mappers, and tests. Module internals should not be imported directly by unrelated modules; public services or explicit interfaces form module boundaries.
-
-## Dependency direction
-
-```text
-Controller -> Application service -> Domain rules -> Repository interface
-                                                -> Provider interface
-
-Infrastructure repository -> TypeORM/PostgreSQL
-Provider adapter          -> External geocoding API
-```
-
-- Controllers translate HTTP requests and responses.
-- DTOs validate transport data.
-- Application services coordinate use cases and transactions.
-- Domain rules remain independent of HTTP and provider response formats.
-- Repositories encapsulate database access.
-- Adapters isolate infrastructure and external providers.
-
-## Core engineering decisions
-
-- REST resources are versioned below `/api/v1`.
-- Persistence entities are never returned directly from controllers.
-- Multi-step changes use explicit transaction boundaries.
-- Important changes produce audit records in the same transaction when practical.
-- Geocoding is accessed through a provider interface with timeout, failure handling, and caching policy.
-- Configuration is validated during application startup.
-- Every request receives or generates a correlation ID.
-- Structured errors follow one documented format.
-
-## Deployment view
-
-```text
-Browser
-   |
-   v
-Frontend container
-   |
-   v
-Backend container ----> External geocoding provider
-   |
-   v
-PostgreSQL container
-```
-
-Redis is not part of the initial architecture. It may be introduced only when measurements justify distributed caching or rate-limit state.
-
-## Quality attributes
-
-## Implemented foundation status
-
-The authentication and user-management foundation currently implements:
-
-- Runtime lookup of the active user and current roles on every authenticated
-  request. JWT role claims are not trusted as the current authorization state.
-- Paginated user listing with search, role, and active-status filters.
-- Per-route rate limits on registration and login, backed by in-memory state for
-  the initial single-backend deployment.
-- Transactional audit records for user status and role changes.
-- Correlation IDs and a consistent HTTP error response containing status,
-  message, path, timestamp, and correlation ID.
-- Automatic migrations during Docker backend startup and frozen-lockfile image
-  builds.
-
-Rate-limit state is intentionally process-local while Qaryati runs as one
-backend instance. A shared store such as Redis is planned only if the system is
-scaled to multiple backend replicas. The remaining business modules shown in
-the target architecture are planned work and are not yet implemented.
-
-### Maintainability
-
-Clear module ownership, TypeScript types, DTOs, migrations, automated tests, and ADRs keep changes understandable.
-
-### Security
-
-Argon2 password hashes, access and refresh tokens, role guards, validation, rate limits, CORS, security headers, secret management, and log redaction protect the system.
-
-### Testability
-
-Business logic is separated from controllers and infrastructure. Provider and repository boundaries can be mocked in unit tests, while integration and end-to-end tests use real application wiring.
-
-### Performance
-
-Pagination, deliberate indexes, query inspection, connection-pool configuration, and measured caching are used. Optimizations must be justified with k6 results and query evidence.
-
-### Reliability
-
-Transactions preserve consistency, migrations make schema evolution reproducible, and external failures degrade gracefully rather than crashing the API.
+Identity audit remains separate because authentication and role administration
+have different payload, retention and query concerns from village knowledge.

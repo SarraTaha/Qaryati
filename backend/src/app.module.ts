@@ -20,7 +20,7 @@ import { EconomyModule } from './economy/economy.module';
 import { FacilitiesModule } from './facilities/facilities.module';
 import { VillageRelationshipsModule } from './village-relationships/village-relationships.module';
 import { GeocodingModule } from './integrations/geocoding/geocoding.module';
-
+import { VerificationModule } from './verification/verification.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -46,6 +46,7 @@ import { GeocodingModule } from './integrations/geocoding/geocoding.module';
     FacilitiesModule,
     VillageRelationshipsModule,
     GeocodingModule,
+    VerificationModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

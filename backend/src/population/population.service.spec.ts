@@ -2,7 +2,7 @@
 import { VillagesService } from '../villages/villages.service';
 import { PopulationRecord } from './population-record.entity';
 import { PopulationService } from './population.service';
-
+import { VerificationStatus } from '../verification/verification-workflow';
 describe('PopulationService', () => {
   let service: PopulationService;
   let records: {
@@ -30,6 +30,12 @@ describe('PopulationService', () => {
     ...dto,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    verification: {
+      status: VerificationStatus.Draft,
+      reviewedByUserId: null,
+      reviewedAt: null,
+      rejectionReason: null,
+    },
   };
 
   beforeEach(() => {

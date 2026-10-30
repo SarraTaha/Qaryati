@@ -1,8 +1,9 @@
-﻿import {
+import {
   BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { VerificationStatus } from '../verification/verification-workflow';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { VillagesService } from '../villages/villages.service';
@@ -65,10 +66,16 @@ export class HistoricalEventsService {
     }
   }
 
-  async list(villageId: string): Promise<HistoricalEvent[]> {
+  async list(
+    villageId: string,
+    status?: VerificationStatus,
+  ): Promise<HistoricalEvent[]> {
     await this.requireVillage(villageId);
     return this.repository.find({
-      where: { villageId },
+      where: {
+        villageId,
+        ...(status !== undefined ? { verification: { status } } : {}),
+      },
       order: { referenceYear: 'ASC', eventDate: 'ASC', id: 'ASC' },
     });
   }

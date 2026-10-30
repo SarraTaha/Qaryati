@@ -1,5 +1,6 @@
 ﻿import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { PopulationRecord } from '../population-record.entity';
+import { VerificationStatus } from '../../verification/verification-workflow';
 
 export class PopulationRecordResponseDto {
   @ApiProperty({
@@ -24,13 +25,41 @@ export class PopulationRecordResponseDto {
   sourceReference!: string;
 
   @ApiPropertyOptional({
-    description:
-      'Linked source ID, or null for records without a linked source',
+    description: 'Linked structured source ID',
     example: '1',
     type: String,
     nullable: true,
   })
   sourceId!: string | null;
+
+  @ApiProperty({
+    description: 'Current verification status',
+    enum: VerificationStatus,
+    example: VerificationStatus.Draft,
+  })
+  verificationStatus!: VerificationStatus;
+
+  @ApiPropertyOptional({
+    description: 'Reviewer user ID',
+    type: String,
+    nullable: true,
+  })
+  reviewedByUserId!: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Review timestamp',
+    type: String,
+    format: 'date-time',
+    nullable: true,
+  })
+  reviewedAt!: Date | null;
+
+  @ApiPropertyOptional({
+    description: 'Rejection reason',
+    type: String,
+    nullable: true,
+  })
+  rejectionReason!: string | null;
 
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: Date;
@@ -47,6 +76,17 @@ export class PopulationRecordResponseDto {
     dto.population = entity.population;
     dto.sourceReference = entity.sourceReference;
     dto.sourceId = entity.sourceId;
+
+    // Newly created entities may not have DB defaults hydrated yet.
+    dto.verificationStatus =
+      entity.verification?.status ?? VerificationStatus.Draft;
+
+    dto.reviewedByUserId = entity.verification?.reviewedByUserId ?? null;
+
+    dto.reviewedAt = entity.verification?.reviewedAt ?? null;
+
+    dto.rejectionReason = entity.verification?.rejectionReason ?? null;
+
     dto.createdAt = entity.createdAt;
     dto.updatedAt = entity.updatedAt;
 

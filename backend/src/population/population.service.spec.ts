@@ -17,6 +17,9 @@ describe('PopulationService', () => {
   let domainAudit: {
     record: jest.Mock;
   };
+  let conflicts: {
+    detectWithinTransaction: jest.Mock;
+  };
 
   const dto = {
     referenceYear: 2020,
@@ -49,6 +52,9 @@ describe('PopulationService', () => {
 
     domainAudit = {
       record: jest.fn().mockResolvedValue({ id: '1' }),
+    };
+    conflicts = {
+      detectWithinTransaction: jest.fn().mockResolvedValue(null),
     };
 
     dataSource = {
@@ -89,6 +95,7 @@ describe('PopulationService', () => {
       villagesService as unknown as VillagesService,
       dataSource as unknown as DataSource,
       domainAudit,
+      conflicts as never,
     );
   });
 
@@ -122,6 +129,12 @@ describe('PopulationService', () => {
           sourceId: null,
         },
       }),
+    );
+    expect(conflicts.detectWithinTransaction).toHaveBeenCalledWith(
+      expect.anything(),
+      '5',
+      2020,
+      '42',
     );
   });
   it('rejects duplicate village, year, and source without writing or auditing', async () => {

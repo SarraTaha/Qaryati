@@ -1,4 +1,5 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
+/* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unnecessary-type-assertion */
 import { HistoryService } from './history.service';
 
 describe('HistoryService', () => {
@@ -14,7 +15,20 @@ describe('HistoryService', () => {
     existsById: jest.fn(() => Promise.resolve(true)),
   };
 
-  const service = new HistoryService(repository as never, villages as never);
+  const service = new HistoryService(
+    repository as never,
+    villages as never,
+    {
+      transaction: jest.fn((callback) =>
+        callback({
+          create: (_entity: unknown, value: unknown) =>
+            repository.create(value),
+          save: (_entity: unknown, value: unknown) => repository.save(value),
+        }),
+      ),
+    } as never,
+    { record: jest.fn().mockResolvedValue({ id: '99' }) } as never,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();

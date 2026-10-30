@@ -1,4 +1,5 @@
 ﻿import { NotFoundException } from '@nestjs/common';
+/* eslint-disable @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unnecessary-type-assertion */
 import { type Repository } from 'typeorm';
 import { VillagesService } from '../villages/villages.service';
 import { CreateAgriculturalProductDto } from './dto/create-agricultural-product.dto';
@@ -34,6 +35,15 @@ describe('AgricultureService', () => {
     service = new AgricultureService(
       repo as unknown as Repository<AgriculturalProduct>,
       villagesService as unknown as VillagesService,
+      {
+        transaction: jest.fn((callback) =>
+          callback({
+            create: (_entity: unknown, value: unknown) => repo.create(value),
+            save: (_entity: unknown, value: unknown) => repo.save(value),
+          }),
+        ),
+      } as never,
+      { record: jest.fn().mockResolvedValue({ id: '99' }) } as never,
     );
   });
 

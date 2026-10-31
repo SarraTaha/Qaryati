@@ -24,8 +24,28 @@ export const options = {
   thresholds: {
     checks: ["rate>0.99"],
     genuine_error_rate: ["rate<0.01"],
+    rate_limit_rate: ["rate<0.01"],
+
     http_req_duration: ["avg<500", "p(95)<1000"],
-  },
+
+    // Village listing
+    "http_req_duration{endpoint:villages-list}": [
+      "avg<500",
+      "p(95)<1000",
+    ],
+
+    // Village search
+    "http_req_duration{endpoint:villages-search}": [
+      "avg<500",
+      "p(95)<1000",
+    ],
+
+    // Village details
+    "http_req_duration{endpoint:village-detail}": [
+      "avg<500",
+      "p(95)<1000",
+    ],
+},
 };
 
 export function setup() {

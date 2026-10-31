@@ -1,11 +1,17 @@
-﻿import { environmentValidationSchema } from './environment.schema';
+import { environmentValidationSchema } from './environment.schema';
 
 describe('Throttler environment configuration', () => {
-  const validate = (values: Record<string, unknown>) =>
-    environmentValidationSchema.validate(
+  const validate = (values: Record<string, unknown>) => {
+    const result = environmentValidationSchema.validate(
       { NODE_ENV: 'test', ...values },
       { abortEarly: false },
     );
+
+    return {
+      error: result.error,
+      value: result.value as Record<string, unknown>,
+    };
+  };
 
   it('uses secure defaults', () => {
     const result = validate({});

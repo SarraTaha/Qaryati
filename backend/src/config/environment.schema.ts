@@ -25,13 +25,9 @@ export const environmentValidationSchema = Joi.object({
     }),
   JWT_ACCESS_TTL: Joi.string().default('15m'),
   REFRESH_TOKEN_TTL_DAYS: Joi.number().integer().min(1).max(90).default(7),
-    // API rate limiting
-  THROTTLE_TTL_MS: Joi.number()
-    .integer()
-    .min(1000)
-    .max(600000)
-    .default(60000),
 
+  // API rate limiting
+  THROTTLE_TTL_MS: Joi.number().integer().min(1000).max(600000).default(60000),
   THROTTLE_LIMIT: Joi.number()
     .integer()
     .min(1)

@@ -1,92 +1,129 @@
-# Performance baseline — development rotation 1
 
-## Scope and reproducibility
+# Qaryati — Performance Baseline and Investigation Report
 
-- Owner: Student Four
-- Baseline branch: `test/k6-performance-baseline`
-- Starting commit: `9f3311d` (`origin/develop` after prerequisite merges)
-- Dataset: `villages-perf-v1`, 5,000 isolated villages by default
-- Workloads: read-heavy village list/search/detail; authenticated village create
-- Security: normal JWT/RBAC and throttling remain enabled
+## 1. Objective
 
-The external-geocoding work was merged before the official read-heavy run. The
-authenticated-write figures below remain clearly marked as preliminary because
-the post-merge Docker run could not be started in the same session.
+Evaluate the Qaryati backend under controlled HTTP workloads, establish reproducible performance measurements, investigate potential bottlenecks, and document evidence-based optimization decisions.
 
-## Execution record
+Testing was conducted against a dedicated PostgreSQL performance database. No production database was used.
 
-The read-heavy column is the official post-merge baseline. The authenticated
-write column is real pre-merge measured data, but remains **preliminary** until
-the equivalent post-merge run is completed. Raw k6 JSON remains local under the
-ignored `load-tests/results/` directory.
+## 2. Test Environment
 
-| Field                       | Read-heavy                                                                                                           | Authenticated write                                                                                                                               |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Commit SHA                  | `cb133cfd8774191806ae97c67a35db26e954bc15`                                                                           | `7e73eef509fc1c4818a440f130b4bb81bc2dd44a` (preliminary)                                                                                           |
-| Date/time and timezone      | 2026-10-26, Asia/Jerusalem                                                                                           | same session                                                                                                                                      |
-| Dataset rows/version        | 5,000 seeded / `villages-perf-v1`                                                                                    | 5,000 seeded; 5,120 total at inspection / `villages-perf-v1`                                                                                      |
-| VUs / duration              | 10 / 2m                                                                                                              | 3 / 1m                                                                                                                                            |
-| Average response time       | 4.02 ms                                                                                                              | 11.11 ms                                                                                                                                          |
-| p95 latency                 | 6.93 ms                                                                                                              | 33.70 ms                                                                                                                                          |
-| Throughput (requests/s)     | 139.78                                                                                                               | 5.86                                                                                                                                              |
-| Genuine error rate          | 0.00%                                                                                                                | 0.00%                                                                                                                                             |
-| HTTP 429 rate               | 97.64% (16,512/16,911 scenario requests)                                                                             | 71.75% (254/354 scenario requests)                                                                                                                |
-| Machine/container resources | i7-12700H, 14 cores/20 logical, 16 GB RAM; PostgreSQL 29.3 MiB sampled                                               | same                                                                                                                                              |
-| Exact command               | `k6 run -e VUS=10 -e DURATION=2m --summary-export=load-tests/results/read-baseline.json load-tests/villages-read.js` | `k6 run -e VUS=3 -e DURATION=1m -e RUN_ID=baseline-premerge --summary-export=load-tests/results/write-baseline.json load-tests/villages-write.js` |
+- Application: Qaryati REST API (NestJS)
+- Database: PostgreSQL 17, isolated `qaryati_performance_test`
+- Dataset: 5,000 test villages and 5,000 alternative village names
+- Load-testing tool: Grafana k6 through Docker
+- API endpoint: `http://host.docker.internal:3000/api/v1` from k6 containers
+- Read workload: 10 virtual users, 60 seconds
+- Write workload: 3 virtual users, 30 seconds
+- Diagnostic workload: 10 virtual users, 20 seconds
+- Rate-limit configuration for load testing: 10,000 requests per 60 seconds
 
-The combined latency values are dominated by fast 429 responses and must not be
-presented as successful endpoint latency. The global in-memory limit of 100
-requests per 60 seconds is the confirmed throughput gate for a single-source
-load generator. It is an expected security control, not an application failure.
-Repeat the authenticated-write run from a fresh, equivalent throttler window
-to replace its preliminary figures.
+The rate limit was raised only in the isolated test environment to measure application and database behavior without normal throttling interference.
 
-## Bottleneck investigation
+## 3. Baseline Measurements
 
-### Measured findings
+| Metric | Read baseline | Write baseline | Pool diagnostic |
+|---|---:|---:|---:|
+| Average response time | 33.23 ms | 49.26 ms | 38.99 ms |
+| P95 response time | 54.61 ms | 65.15 ms | 68.91 ms |
+| Throughput | 99.26 req/s | 5.46 req/s | 93.25 req/s |
+| HTTP requests | 5,984 | 166 | 1,910 |
 
-- The configured throttler, not database execution, dominated both high-rate
-  scenarios. This is confirmed by the recorded 429 rates.
-- The representative search/count query used a sequential scan over 5,120
-  villages and completed in 3.382 ms with 106 shared-buffer hits on this dataset.
-  Therefore search is **not yet a confirmed latency bottleneck** at this size.
+For the read and write baselines, the genuine error rate, HTTP failure rate, and HTTP 429 rate were all 0%. All recorded checks passed.
 
-### Future-scale candidate, not yet confirmed
+The read workload included paginated village listings, name searches, and village details. The write workload created test villages through authenticated API requests.
 
-Village search currently uses leading-wildcard `ILIKE` for Arabic, English and
-alternative names and performs both a count query and a page query. Ordinary
-B-tree name indexes generally cannot serve a leading-wildcard pattern. This is
-a reason to measure, not proof of a bottleneck.
+The write total includes a setup authentication request.
 
-### Evidence to collect
+These results describe the observed test environment and should not be interpreted as production service-level guarantees.
 
-1. Compare tagged k6 timings for `villages-list`, `villages-search` and
-   `village-detail` under identical load.
-2. Run `EXPLAIN (ANALYZE, BUFFERS)` for the exact search/count SQL on the
-   versioned dataset.
-3. Record scanned rows, planning/execution time, buffers and container CPU.
-4. Confirm that 429, 401/403 and 409 responses are not misclassified as DB
-   latency or application failure.
+## 4. Database Investigation
 
-### Rotation-two optimization plan
+### Search Query
 
-If a larger equivalent dataset or endpoint-specific successful-request metrics
-confirm search scans dominate, test a migration enabling
-`pg_trgm` and appropriate GIN indexes for the searched name columns. Repeat the
-same workloads with the same dataset, VUs, duration, pacing and environment.
-Preserve both before and after outputs. Do not implement the optimization until
-the baseline has been captured.
+The village search operation uses case-insensitive matching with leading wildcards (`ILIKE '%term%'`) and checks both primary and alternative village names.
 
-## Ordinary verification
+This query pattern can require sequential scanning, especially when the search term is common or the data volume is relatively small.
 
-Record actual outcomes here after running:
+SQL plans were inspected using `EXPLAIN (ANALYZE, BUFFERS)`.
 
-- `pnpm --dir backend lint`: PASS
-- `pnpm --dir backend build`: PASS
-- `pnpm --dir backend exec jest --runInBand --cacheDirectory ..\\tmp\\jest-cache`:
-  PASS — 24 suites, 213 tests
-- k6 script syntax (`node --check`): PASS
-- k6 read smoke: PASS — 100% checks, 0% genuine errors
-- k6 write smoke: PASS — 100% checks, 0% genuine errors
-- official post-merge read baseline: PASS — 100% checks, 0% genuine errors
-- authenticated-write baseline: preliminary PASS; post-merge rerun pending
+### Database Statistics and JIT
+
+An initial rare-search execution with alternative-name data was observed at approximately 441.49 ms, including substantial JIT overhead.
+
+With JIT disabled for the diagnostic transaction, execution was approximately 10.44 ms.
+
+After updating PostgreSQL statistics using `ANALYZE`, the observed execution time was approximately 9.59 ms.
+
+These findings demonstrate sensitivity to database statistics and execution planning. They do not, by themselves, prove a repeatable application-level latency improvement.
+
+### Trigram Index Experiment
+
+An experimental GIN index using `pg_trgm` was created on alternative village names in the isolated performance database.
+
+For one selective alternative-name query:
+
+- Sequential scan execution: approximately 7.68 ms
+- Forced trigram-index execution: approximately 1.93 ms
+
+However, PostgreSQL did not automatically select the index in the observed plans. The improvement therefore depended on forcing the execution strategy.
+
+For a common alternative-name search, execution was approximately 11.73 ms before the index and 11.66 ms afterward, showing no meaningful demonstrated improvement.
+
+**Decision:** Do not introduce the experimental trigram index into production migrations without further evidence that it improves representative application queries under normal planner settings.
+
+The experimental index was removed from the performance database.
+
+## 5. Connection Pool Investigation
+
+A short diagnostic workload used 10 virtual users for 20 seconds.
+
+Observed results:
+
+- Average response time: 38.99 ms
+- P95 response time: 68.91 ms
+- Throughput: 93.25 requests per second
+- Total HTTP requests: 1,910
+
+Database connection observations were consistent with a pool of approximately 10 application connections, plus a monitoring connection.
+
+The available evidence did not establish connection-pool exhaustion as the primary bottleneck.
+
+Accordingly, no arbitrary database-pool increase was adopted.
+
+## 6. Implemented Changes
+
+The performance and release-engineering work included:
+
+- Environment-configurable global request throttling
+- Validation of throttling settings, with stricter production limits
+- Unit tests for throttling configuration
+- Dedicated and guarded performance-data seeding
+- Read and write k6 workloads with endpoint-specific metrics
+- A backend Docker health check
+- Corrected compiled paths for backend startup and database migrations
+- Docker Compose support for the throttling configuration
+
+The full backend end-to-end suite previously passed 193 tests across 12 suites. Five throttling configuration unit tests also passed.
+
+The backend Docker image was built and the container subsequently reached `healthy` status.
+
+## 7. Limitations
+
+- Measurements were obtained in a local test environment.
+- Virtual-user counts and durations represent limited workloads.
+- No distributed or geographically realistic network conditions were simulated.
+- The diagnostic scenarios used different durations and must not be treated as controlled before/after comparisons.
+- The experimental index was not adopted because representative automatic-planner improvement was not demonstrated.
+- No production throughput or availability guarantee can be inferred from these results.
+
+## 8. Conclusion
+
+Qaryati completed controlled read and write load tests without recorded HTTP failures or rate-limit responses in the baseline runs.
+
+The investigation identified search-query planning and database statistics as areas worth monitoring, but did not demonstrate that the experimental index or a larger connection pool would provide a reliable production improvement.
+
+The work established measurable performance baselines, reproducible test infrastructure, configurable throttling, and verified backend container startup and health monitoring.
+
+Further optimization should be based on repeatable before/after measurements using equivalent workloads and datasets.

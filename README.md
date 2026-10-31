@@ -6,10 +6,9 @@ The platform treats every village as a rich domain entity rather than a single t
 
 ## Technology stack
 
-This section records the approved target stack. The authentication, users,
-database, Docker, React shell, tests, and CI foundation are implemented now;
-the village-domain features, mapping, external geocoding, and performance work
-remain later roadmap phases.
+This section describes the technologies used in Qaryati. The project includes a NestJS backend, PostgreSQL database, TypeORM migrations, authentication and authorization, a React frontend, Docker infrastructure, and automated tests.
+
+Village-domain modules, external geocoding integration, verification workflows, and performance-testing functionality have also been developed. Their final integration and release readiness remain subject to verification.
 
 ### Backend
 
@@ -175,6 +174,32 @@ explicit recovery plan.
 **Migration note:** Clients must use `response.items` instead of treating the response as an array. With Axios, use `response.data.items`.
 
 Authentication is still required.
+
+## Performance Testing and Optimization
+
+Qaryati uses Grafana k6 to evaluate read-heavy and authenticated write workloads against an isolated PostgreSQL performance database.
+
+The performance investigation covered HTTP rate limiting, PostgreSQL execution plans, JIT compilation, indexing strategies, connection-pool behavior, and village search pagination.
+
+An experimental optimization uses a materialized CTE to reuse search results for pagination and total-count calculation. Three alternating Before/After k6 runs per implementation were completed. The experimental optimization reduced median average search latency but increased median search P95 latency, so a consistent performance improvement has not been established. See the performance report and ADR 007 for the full results and limitations.
+
+Performance documentation:
+
+- [Performance Baseline](docs/performance-baseline.md)
+- [Performance Optimization Report](docs/performance-report.md)
+- [ADR 007 — Optimize Village Search and Pagination](docs/adr/007-optimize-village-search-pagination.md)
+
+
+## Deployment and Operations
+
+Qaryati provides a Docker Compose setup for running PostgreSQL, the NestJS backend, and the React frontend locally.
+
+The deployment guide documents environment configuration, startup, health checks, logs, database persistence, and security considerations.
+
+See [Deployment and Operations Guide](docs/deployment.md) for instructions.
+
+The current setup is intended for local development and demonstration; public production deployment requires additional security and operational controls.
+
 ## Team workflow
 
 - `main` contains stable, submission-ready code.
@@ -225,6 +250,6 @@ perf: add village search index
 
 ## Status
 
-Project foundation, full-stack bootstrap, database migrations, authentication,
-authorization, and administrator user management are complete. Village-domain,
-external-integration, verification, and performance phases remain planned.
+The project includes the full-stack foundation, PostgreSQL migrations, authentication and role-based authorization, village-domain modules, external geocoding integration, verification workflows, and automated testing.
+
+Performance baselines and an experimental village-search optimization have been implemented and documented. Final integration, release verification, and production-readiness checks remain pending.

@@ -80,7 +80,7 @@ describe('VillagesService', () => {
   };
 
   let governorates: { existsById: jest.Mock };
-  let dataSource: { transaction: jest.Mock };
+  let dataSource: { transaction: jest.Mock; query: jest.Mock };
   let domainAudit: { record: jest.Mock };
   let service: VillagesService;
 
@@ -119,6 +119,7 @@ describe('VillagesService', () => {
     };
 
     dataSource = {
+      query: jest.fn().mockResolvedValue([{ total_count: '0', id: null }]),
       transaction: jest.fn(
         async (callback: (manager: unknown) => Promise<unknown>) =>
           callback({
@@ -341,6 +342,66 @@ describe('VillagesService', () => {
       );
     });
 
+    it('preserves the total when an optimized search page is empty', async () => {
+      dataSource.query.mockResolvedValue([{ total_count: '1', id: null }]);
+
+      const result = await service.findAll({
+        search: '4321',
+        page: 11,
+        limit: 10,
+        sortBy: VillageSortBy.NameAr,
+        sortOrder: VillageSortOrder.Asc,
+      });
+
+      expect(result).toEqual({
+        items: [],
+        page: 11,
+        limit: 10,
+        total: 1,
+        totalPages: 1,
+      });
+      expect(dataSource.query).toHaveBeenCalledWith(expect.any(String), [
+        '%4321%',
+        10,
+        100,
+      ]);
+    });
+
+    it('returns an optimized search village with canonical response fields', async () => {
+      dataSource.query.mockResolvedValue([
+        {
+          total_count: '1',
+          id: '1',
+          name_ar: 'بيت أمر',
+          name_en: 'Beit Ummar',
+          name_origin: null,
+          governorate_id: '11',
+          latitude: '31.620400',
+          longitude: '35.117100',
+          location_description: null,
+          created_at: new Date('2026-01-01T00:00:00Z'),
+          updated_at: new Date('2026-01-01T00:00:00Z'),
+        },
+      ]);
+
+      const result = await service.findAll({
+        search: '4321',
+        page: 1,
+        limit: 10,
+        sortBy: VillageSortBy.NameAr,
+        sortOrder: VillageSortOrder.Asc,
+      });
+      expect(result.total).toBe(1);
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0]).toEqual(
+        expect.objectContaining({
+          id: '1',
+          nameAr: 'بيت أمر',
+          governorateId: '11',
+        }),
+      );
+    });
+
     it('searches village names using a parameterized query', async () => {
       await service.findAll({
         search: 'Beit',
@@ -350,9 +411,9 @@ describe('VillagesService', () => {
         sortOrder: VillageSortOrder.Asc,
       });
 
-      expect(queryBuilder.andWhere).toHaveBeenCalledWith(
-        expect.stringContaining('EXISTS'),
-        { search: '%Beit%' },
+      expect(dataSource.query).toHaveBeenCalledWith(
+        expect.stringContaining('WITH matched AS MATERIALIZED'),
+        ['%Beit%', 10, 0],
       );
     });
   });

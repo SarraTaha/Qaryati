@@ -21,6 +21,55 @@ Testing was conducted against a dedicated PostgreSQL performance database. No pr
 
 The rate limit was raised only in the isolated test environment to measure application and database behavior without normal throttling interference.
 
+
+## Rotation 1 — Invalid Baseline Due to HTTP 429
+
+The initial performance baseline was recorded on October 26, 2026, before the external-geocoding work was merged.
+
+- Branch: `test/k6-performance-baseline`
+- Commit: `7e73eef509fc1c4818a440f130b4bb81bc2dd44a`
+- Dataset: `villages-perf-v1`, 5,000 seeded villages; 5,120 total at inspection
+- Machine: Intel Core i7-12700H, 14 cores / 20 logical processors, 16 GB RAM
+- PostgreSQL memory: 29.3 MiB sampled
+- Environment: standard application throttling enabled
+
+| Metric | Read-heavy | Authenticated write |
+|---|---:|---:|
+| Virtual users | 10 | 3 |
+| Duration | 120 seconds | 60 seconds |
+| Average response time | 3.91 ms | 11.11 ms |
+| P95 latency | 6.80 ms | 33.70 ms |
+| Throughput | 140.65 req/s | 5.86 req/s |
+| Genuine error rate | 0% | 0% |
+| HTTP 429 rate | 97.64% (16,518/16,917) | 71.75% (254/354) |
+
+### Original Commands
+
+Read workload:
+
+```powershell
+k6 run -e VUS=10 -e DURATION=2m --summary-export=load-tests/results/read-baseline.json load-tests/villages-read.js
+```
+
+Write workload:
+
+```powershell
+k6 run -e VUS=3 -e DURATION=1m -e RUN_ID=baseline-premerge --summary-export=load-tests/results/write-baseline.json load-tests/villages-write.js
+```
+
+### Why This Baseline Is Invalid for Performance Comparison
+
+The majority of requests were rejected with HTTP 429 because the application's normal global throttling limit was active.
+
+Consequently, the reported average and p95 latencies largely describe fast rate-limit responses rather than successful village API operations.
+
+The throttler functioned as an expected security control, but these results cannot demonstrate application or database performance.
+
+These measurements are preserved as historical evidence and are not used as the before condition for optimization comparisons.
+
+The later clean baseline uses an increased throttle limit exclusively in an isolated test environment.
+
+
 ## 3. Baseline Measurements
 
 | Metric | Read baseline | Write baseline | Pool diagnostic |

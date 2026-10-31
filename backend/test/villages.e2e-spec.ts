@@ -4,6 +4,7 @@ import type { Server } from 'node:http';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
+import { Village } from '../src/villages/entities/village.entity';
 import { correlationIdMiddleware } from '../src/common/correlation-id.middleware';
 import { HttpExceptionFilter } from '../src/common/http-exception.filter';
 
@@ -645,6 +646,134 @@ describe('Villages (e2e, requires database)', () => {
         expect.any(Array),
       );
     });
+
+    const equivalenceCases = [
+      {
+        label: 'Arabic name',
+        search: 'بيت أمر',
+        sortBy: 'nameAr',
+        sortOrder: 'ASC',
+      },
+      {
+        label: 'English name',
+        search: uniqueSearch,
+        sortBy: 'nameEn',
+        sortOrder: 'DESC',
+      },
+      {
+        label: 'alternative name',
+        search: uniqueAlternative,
+        sortBy: 'createdAt',
+        sortOrder: 'ASC',
+      },
+      {
+        label: 'common search',
+        search: 'قرية',
+        sortBy: 'nameAr',
+        sortOrder: 'DESC',
+      },
+      {
+        label: 'governorate filter',
+        search: uniqueSearch,
+        sortBy: 'nameAr',
+        sortOrder: 'ASC',
+        governorateId: () => hebronId,
+      },
+      {
+        label: 'out-of-range page',
+        search: uniqueSearch,
+        sortBy: 'nameAr',
+        sortOrder: 'ASC',
+        page: 99999,
+        limit: 1,
+      },
+      {
+        label: 'no matches',
+        search: `NotFound${stamp}`,
+        sortBy: 'nameEn',
+        sortOrder: 'ASC',
+      },
+    ] as const;
+
+    for (const scenario of equivalenceCases) {
+      it(`matches original TypeORM query: ${scenario.label}`, async () => {
+        const page = 'page' in scenario ? scenario.page : 1;
+        const limit = 'limit' in scenario ? scenario.limit : 10;
+
+        const governorateId =
+          'governorateId' in scenario ? scenario.governorateId() : undefined;
+
+        const search = scenario.search;
+        const sortBy = scenario.sortBy;
+        const sortOrder = scenario.sortOrder;
+
+        const query: Record<string, string | number> = {
+          search,
+          sortBy,
+          sortOrder,
+          page,
+          limit,
+        };
+
+        if (governorateId !== undefined) {
+          query.governorateId = governorateId;
+        }
+
+        const response = await list(query).expect(200);
+        const actual = response.body as PaginatedVillagesBody;
+
+        // Original implementation, used as a reference.
+        const qb = dataSource
+          .getRepository(Village)
+          .createQueryBuilder('village');
+
+        if (governorateId !== undefined) {
+          qb.andWhere('village.governorate_id = :governorateId', {
+            governorateId,
+          });
+        }
+
+        const escapedSearch = search.replace(/[\\%_]/g, '\\$&');
+
+        qb.andWhere(
+          `(
+            village.name_ar ILIKE :search ESCAPE '\\'
+            OR village.name_en ILIKE :search ESCAPE '\\'
+            OR EXISTS (
+              SELECT 1
+              FROM village_alternative_names alternative_name
+              WHERE alternative_name.village_id = village.id
+                AND alternative_name.name ILIKE :search ESCAPE '\\'
+            )
+          )`,
+          { search: `%${escapedSearch}%` },
+        );
+
+        const expectedTotal = await qb.getCount();
+
+        const sortColumns = {
+          nameAr: 'village.name_ar',
+          nameEn: 'village.name_en',
+          createdAt: 'village.created_at',
+        } as const;
+
+        const expectedRows = await qb
+          .orderBy(sortColumns[sortBy], sortOrder)
+          .addOrderBy('village.id', 'ASC')
+          .skip((page - 1) * limit)
+          .take(limit)
+          .getMany();
+
+        expect(actual.items.map((item) => item.id)).toEqual(
+          expectedRows.map((item) => item.id),
+        );
+
+        expect(actual.total).toBe(expectedTotal);
+        expect(actual.totalPages).toBe(Math.ceil(expectedTotal / limit));
+        expect(actual.page).toBe(page);
+        expect(actual.limit).toBe(limit);
+      });
+    }
 
     it('treats SQL injection payload as literal search data', async () => {
       const response = await list({ search: "' OR 1=1 --" }).expect(200);

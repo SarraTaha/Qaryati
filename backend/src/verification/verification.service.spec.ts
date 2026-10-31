@@ -33,6 +33,7 @@ describe('VerificationService', () => {
   let exists: jest.Mock;
   let auditRecord: jest.Mock;
   let transaction: jest.Mock;
+  let query: jest.Mock;
 
   const editor = [RoleName.Editor];
   const admin = [RoleName.Admin];
@@ -56,6 +57,7 @@ describe('VerificationService', () => {
       .mockImplementation((value: unknown) => Promise.resolve(value));
     exists = jest.fn().mockResolvedValue(true);
     auditRecord = jest.fn().mockResolvedValue({ id: '100' });
+    query = jest.fn().mockResolvedValue([]);
 
     const manager = {
       getRepository: jest.fn().mockReturnValue({
@@ -63,6 +65,7 @@ describe('VerificationService', () => {
         save,
       }),
       exists,
+      query,
     };
 
     transaction = jest.fn(
@@ -126,6 +129,18 @@ describe('VerificationService', () => {
         },
       }),
     );
+  });
+
+  it('blocks ordinary verification for an unresolved population conflict', async () => {
+    record.verification.status = VerificationStatus.PendingReview;
+    query.mockResolvedValue([{ status: 'UNRESOLVED', acceptedClaimId: null }]);
+
+    await expect(
+      service.transition('population', '10', 'VERIFY', '30', admin),
+    ).rejects.toThrow('Population claim belongs to an unresolved conflict');
+
+    expect(save).not.toHaveBeenCalled();
+    expect(auditRecord).not.toHaveBeenCalled();
   });
 
   it('allows ADMIN to reject with a reason', async () => {

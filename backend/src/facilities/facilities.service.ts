@@ -4,7 +4,12 @@
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
+import { DomainAuditService } from '../audit/domain-audit.service';
+import {
+  DomainAuditAction,
+  DomainAuditEntityType,
+} from '../audit/entities/domain-audit-log.entity';
 import { VillagesService } from '../villages/villages.service';
 import { CreateCommunityFacilityDto } from './dto/create-community-facility.dto';
 import {
@@ -18,6 +23,8 @@ export class FacilitiesService {
     @InjectRepository(CommunityFacility)
     private readonly repository: Repository<CommunityFacility>,
     private readonly villagesService: VillagesService,
+    private readonly dataSource: DataSource,
+    private readonly domainAudit: DomainAuditService,
   ) {}
 
   private async requireVillage(villageId: string): Promise<void> {
@@ -31,6 +38,7 @@ export class FacilitiesService {
   async create(
     villageId: string,
     dto: CreateCommunityFacilityDto,
+    actorUserId: string,
   ): Promise<CommunityFacility> {
     await this.requireVillage(villageId);
 
@@ -59,18 +67,35 @@ export class FacilitiesService {
       }
     }
 
-    const facility = this.repository.create({
-      villageId,
-      nameAr: dto.nameAr,
-      nameEn: dto.nameEn ?? null,
-      facilityType: dto.facilityType,
-      description: dto.description ?? null,
-      latitude: dto.latitude ?? null,
-      longitude: dto.longitude ?? null,
-      sourceReference: dto.sourceReference ?? null,
+    return this.dataSource.transaction(async (manager) => {
+      const facility = await manager.save(
+        CommunityFacility,
+        manager.create(CommunityFacility, {
+          villageId,
+          nameAr: dto.nameAr,
+          nameEn: dto.nameEn ?? null,
+          facilityType: dto.facilityType,
+          description: dto.description ?? null,
+          latitude: dto.latitude ?? null,
+          longitude: dto.longitude ?? null,
+          sourceReference: dto.sourceReference ?? null,
+        }),
+      );
+      await this.domainAudit.record(manager, {
+        actorUserId,
+        entityType: DomainAuditEntityType.CommunityFacility,
+        entityId: facility.id,
+        action: DomainAuditAction.Create,
+        changes: {
+          villageId,
+          nameAr: facility.nameAr,
+          nameEn: facility.nameEn,
+          facilityType: facility.facilityType,
+          sourceReference: facility.sourceReference,
+        },
+      });
+      return facility;
     });
-
-    return this.repository.save(facility);
   }
 
   async findByVillage(

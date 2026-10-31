@@ -1,62 +1,77 @@
-# Initial Data Model
+# Database ERD
 
-This document records the initial entities. The visual ERD and exact migration definitions will be completed before feature implementation.
+This diagram follows the TypeORM migrations through
+`1761630000000-add-population-conflicts-and-audit-expansion.ts`.
 
-## Entities
+```mermaid
+erDiagram
+  USERS ||--o{ USER_ROLES : has
+  ROLES ||--o{ USER_ROLES : grants
+  USERS ||--o{ REFRESH_TOKENS : owns
+  USERS ||--o{ AUDIT_LOGS : identity_actor
+  USERS ||--o{ DOMAIN_AUDIT_LOGS : domain_actor
+  GOVERNORATES ||--o{ VILLAGES : contains
+  VILLAGES ||--o{ VILLAGE_ALTERNATIVE_NAMES : names
+  VILLAGES ||--o{ POPULATION_RECORDS : claims
+  VILLAGES ||--o{ VILLAGE_HISTORIES : history
+  VILLAGES ||--o{ VILLAGE_HISTORICAL_EVENTS : events
+  VILLAGES ||--o{ VILLAGE_CULTURAL_HERITAGE : heritage
+  VILLAGES ||--o{ VILLAGE_LANDMARKS : landmarks
+  VILLAGES ||--o{ AGRICULTURAL_PRODUCTS : agriculture
+  VILLAGES ||--o{ VILLAGE_ECONOMIC_ACTIVITIES : economy
+  VILLAGES ||--o{ VILLAGE_FACILITIES : facilities
+  VILLAGES ||--o{ VILLAGE_RELATIONSHIPS : source
+  VILLAGES ||--o{ VILLAGE_RELATIONSHIPS : target
+  SOURCES ||--o{ POPULATION_RECORDS : supports
+  SOURCES ||--o{ VILLAGE_HISTORIES : supports
+  SOURCES ||--o{ VILLAGE_HISTORICAL_EVENTS : supports
+  SOURCES ||--o{ VILLAGE_CULTURAL_HERITAGE : supports
+  SOURCES ||--o{ VILLAGE_LANDMARKS : supports
+  VILLAGES ||--o{ POPULATION_CONFLICTS : fact
+  POPULATION_CONFLICTS ||--|{ POPULATION_CONFLICT_CLAIMS : groups
+  POPULATION_RECORDS ||--o| POPULATION_CONFLICT_CLAIMS : member
+  POPULATION_RECORDS ||--o| POPULATION_CONFLICTS : accepted_claim
+  USERS ||--o{ POPULATION_CONFLICTS : resolves
 
-- `users`: account identity, password hash, status, and timestamps.
-- `roles`: `ADMIN`, `EDITOR`, and `VIEWER` roles.
-- `user_roles`: many-to-many user and role association.
-- `refresh_tokens`: hashed refresh-token sessions and revocation data.
-- `governorates`: Arabic and English governorate names.
-- `villages`: current identity, administration, coordinates, area, elevation, overview, workflow state, and audit fields.
-- `village_names`: alternative, historical, former, and transliterated names.
-- `village_relationships`: nearby or otherwise related village relationships.
-- `sources`: bibliographic and web reference metadata.
-- `population_records`: population value, reference year or date, source, notes, and audit fields.
-- `historical_events`: dated or year-based village timeline entries.
-- `landmarks`: notable sites with type and optional coordinates.
-- `heritage_items`: cultural practices, foods, crafts, and related heritage.
-- `economic_activities`: agriculture, crafts, industries, and other activities.
-- `facilities`: schools, clinics, libraries, community centers, parks, and sports facilities.
-- `audit_logs`: actor, action, entity identity, previous values, new values, time, and correlation ID.
-
-## Key relationships
-
-```text
-governorates 1 ---- * villages
-villages     1 ---- * village_names
-villages     1 ---- * population_records
-villages     1 ---- * historical_events
-villages     1 ---- * landmarks
-villages     1 ---- * heritage_items
-villages     1 ---- * economic_activities
-villages     1 ---- * facilities
-villages     * ---- * villages (through village_relationships)
-users        * ---- * roles (through user_roles)
-sources      1 ---- * sourced domain records
-users        1 ---- * audit_logs
+  POPULATION_RECORDS {
+    bigint id PK
+    bigint village_id FK
+    int reference_year
+    int population
+    text source_reference
+    bigint source_id FK
+    text verification_status
+    bigint reviewed_by_user_id FK
+    timestamptz reviewed_at
+    text rejection_reason
+  }
+  POPULATION_CONFLICTS {
+    bigint id PK
+    bigint village_id FK
+    int reference_year
+    text status
+    bigint accepted_claim_id FK
+    text resolution_note
+    bigint resolved_by_user_id FK
+    timestamptz resolved_at
+  }
+  POPULATION_CONFLICT_CLAIMS {
+    bigint conflict_id PK_FK
+    bigint population_record_id PK_FK
+    timestamptz created_at
+  }
+  DOMAIN_AUDIT_LOGS {
+    bigint id PK
+    bigint actor_user_id FK
+    text entity_type
+    bigint entity_id
+    text action
+    jsonb changes
+    timestamptz created_at
+  }
 ```
 
-## Initial constraints
-
-- Village Arabic current name and governorate are required.
-- Latitude is between -90 and 90; longitude is between -180 and 180.
-- Population is non-negative.
-- Population reference year cannot be in the future.
-- Population records are unique by village, reference year, and source.
-- Role names and user emails are unique.
-- Important sourced records require a valid source before verification.
-- Mutable primary entities use optimistic versioning and soft deletion where recovery or provenance is important.
-
-## Initial indexes
-
-- Village Arabic and English current names.
-- Village governorate ID.
-- Population village ID and reference year.
-- Historical-event village ID and event year.
-- Landmark village ID and type.
-- Facility village ID and type.
-- Audit entity type and entity ID.
-
-Additional indexes require query evidence or measured performance results.
+The population uniqueness constraint is `(village_id, reference_year,
+source_reference)`. Equal values from different sources are compatible claims;
+distinct values create one conflict group while the membership table preserves
+every original record. BIGINT values are strings in TypeScript responses.

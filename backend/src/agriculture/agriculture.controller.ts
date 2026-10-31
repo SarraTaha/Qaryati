@@ -32,6 +32,8 @@ import { ErrorResponseDto } from '../common/dto/api-response.dto';
 import { CreateAgriculturalProductDto } from './dto/create-agricultural-product.dto';
 import { AgriculturalProduct } from './entities/agricultural-product.entity';
 import { AgricultureService } from './agriculture.service';
+import { CurrentUser } from '../auth/current-user.decorator';
+import type { AuthenticatedUser } from '../auth/auth.types';
 
 @ApiTags('agriculture')
 @ApiBearerAuth()
@@ -73,8 +75,9 @@ export class AgricultureController {
   create(
     @Param('villageId', PositiveBigIntPipe) villageId: string,
     @Body() dto: CreateAgriculturalProductDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<AgriculturalProduct> {
-    return this.agricultureService.create(villageId, dto);
+    return this.agricultureService.create(villageId, dto, user.sub);
   }
 
   @Get()

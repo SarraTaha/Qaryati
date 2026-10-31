@@ -5,11 +5,13 @@ import { VillagesModule } from '../villages/villages.module';
 import { CulturalHeritage } from './entities/heritage.entity';
 import { HeritageService } from './heritage.service';
 import { HeritageController } from './heritage.controller';
+import { DomainAuditModule } from '../audit/domain-audit.module';
 @Module({
   imports: [
     TypeOrmModule.forFeature([CulturalHeritage]),
     AuthModule,
     VillagesModule,
+    DomainAuditModule,
   ],
   providers: [HeritageService],
   controllers: [HeritageController],

@@ -19,6 +19,8 @@ import { CulturalHeritage } from '../heritage/entities/heritage.entity';
 import { EconomicActivity } from '../economy/entities/economic-activity.entity';
 import { CommunityFacility } from '../facilities/entities/community-facility.entity';
 import { VillageRelationship } from '../village-relationships/entities/village-relationship.entity';
+import { PopulationConflict } from '../conflicts/entities/population-conflict.entity';
+import { PopulationConflictClaim } from '../conflicts/entities/population-conflict-claim.entity';
 
 export function createDatabaseOptions(
   configService: ConfigService,
@@ -50,6 +52,8 @@ export function createDatabaseOptions(
       EconomicActivity,
       CommunityFacility,
       VillageRelationship,
+      PopulationConflict,
+      PopulationConflictClaim,
     ],
     migrations: [`${__dirname}/migrations/*{.ts,.js}`],
     synchronize: false,

@@ -5,8 +5,14 @@ import { VillagesModule } from '../villages/villages.module';
 import { Landmark } from './entities/landmarks.entity';
 import { LandmarksService } from './landmarks.service';
 import { LandmarksController } from './landmarks.controller';
+import { DomainAuditModule } from '../audit/domain-audit.module';
 @Module({
-  imports: [TypeOrmModule.forFeature([Landmark]), AuthModule, VillagesModule],
+  imports: [
+    TypeOrmModule.forFeature([Landmark]),
+    AuthModule,
+    VillagesModule,
+    DomainAuditModule,
+  ],
   providers: [LandmarksService],
   controllers: [LandmarksController],
 })

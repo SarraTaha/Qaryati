@@ -41,25 +41,56 @@ export function setup() {
 
 export default function (data) {
   const unique = `${runId}-${exec.vu.idInTest}-${exec.scenario.iterationInTest}`;
-  const payload = JSON.stringify({
+
+  const createPayload = JSON.stringify({
     nameAr: `قرية اختبار أداء ${unique}`,
     nameEn: `Performance Village ${unique}`,
     governorateId: data.governorateId,
     locationDescription: `K6_PERF_WRITE:${runId}`,
   });
 
-  const response = http.post(
+  const createResponse = http.post(
     `${apiBaseUrl}/villages`,
-    payload,
+    createPayload,
     requestParams(data.token, "villages-create"),
   );
 
-  recordOutcome(response, [201]);
-  check(response, {
+  recordOutcome(createResponse, [201]);
+
+  check(createResponse, {
     "create succeeded or was rate limited": (res) =>
       res.status === 201 || res.status === 429,
     "created village has an ID": (res) =>
       res.status === 429 || Boolean(res.json("id")),
+  });
+
+  if (createResponse.status !== 201) {
+    sleep(Number(__ENV.SLEEP_SECONDS || 0.5));
+    return;
+  }
+
+  const villageId = createResponse.json("id");
+
+  if (!villageId) {
+    sleep(Number(__ENV.SLEEP_SECONDS || 0.5));
+    return;
+  }
+
+  const updateResponse = http.patch(
+    `${apiBaseUrl}/villages/${villageId}`,
+    JSON.stringify({
+      nameOrigin: `Updated during k6 performance test ${unique}`,
+    }),
+    requestParams(data.token, "villages-update"),
+  );
+
+  recordOutcome(updateResponse, [200]);
+
+  check(updateResponse, {
+    "update succeeded or was rate limited": (res) =>
+      res.status === 200 || res.status === 429,
+    "updated village ID matches created village": (res) =>
+      res.status === 429 || res.json("id") === villageId,
   });
 
   sleep(Number(__ENV.SLEEP_SECONDS || 0.5));

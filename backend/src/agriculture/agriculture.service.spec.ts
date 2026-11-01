@@ -55,7 +55,7 @@ describe('AgricultureService', () => {
     };
 
     it('creates an agricultural product for an existing village', async () => {
-      const result = await service.create('1', dto);
+      const result = await service.create('1', dto, 'test-actor-id');
 
       expect(villagesService.existsById).toHaveBeenCalledWith('1');
 
@@ -78,7 +78,7 @@ describe('AgricultureService', () => {
     });
 
     it('stores missing optional fields as null', async () => {
-      await service.create('1', { nameAr: 'Ø²ÙŠØªÙˆÙ†' });
+      await service.create('1', { nameAr: 'Ø²ÙŠØªÙˆÙ†' }, 'test-actor-id');
 
       expect(repo.create).toHaveBeenCalledWith({
         villageId: '1',
@@ -95,7 +95,7 @@ describe('AgricultureService', () => {
         sourceReference: 'ÙˆØ²Ø§Ø±Ø© Ø§Ù„Ø²Ø±Ø§Ø¹Ø© Ø§Ù„ÙÙ„Ø³Ø·ÙŠÙ†ÙŠØ©',
       };
 
-      const result = await service.create('1', dtoWithSource);
+      const result = await service.create('1', dtoWithSource, 'test-actor-id');
 
       expect(repo.create).toHaveBeenCalledWith({
         villageId: '1',
@@ -114,9 +114,9 @@ describe('AgricultureService', () => {
     it('rejects creation when the village does not exist', async () => {
       villagesService.existsById.mockResolvedValue(false);
 
-      await expect(service.create('999999999', dto)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.create('999999999', dto, 'test-actor-id'),
+      ).rejects.toThrow(NotFoundException);
 
       expect(repo.create).not.toHaveBeenCalled();
       expect(repo.save).not.toHaveBeenCalled();

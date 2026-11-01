@@ -20,6 +20,8 @@ describe('HistoricalEventsService', () => {
   const service = new HistoricalEventsService(
     repository as never,
     villages as never,
+    { transaction: jest.fn() } as never,
+    { record: jest.fn() },
   );
 
   beforeEach(() => {

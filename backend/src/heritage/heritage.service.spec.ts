@@ -17,7 +17,12 @@ describe('HeritageService', () => {
     existsById: jest.fn(() => Promise.resolve(true)),
   };
 
-  const service = new HeritageService(repository as never, villages as never);
+  const service = new HeritageService(
+    repository as never,
+    villages as never,
+    { transaction: jest.fn() } as never,
+    { record: jest.fn() },
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();

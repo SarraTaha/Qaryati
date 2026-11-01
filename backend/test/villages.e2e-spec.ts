@@ -721,6 +721,12 @@ describe('Villages (e2e, requires database)', () => {
 
         const response = await list(query).expect(200);
         const actual = response.body as PaginatedVillagesBody;
+        if (
+          scenario.label !== 'out-of-range page' &&
+          scenario.label !== 'no matches'
+        ) {
+          expect(actual.total).toBeGreaterThan(0);
+        }
 
         // Original implementation, used as a reference.
         const qb = dataSource

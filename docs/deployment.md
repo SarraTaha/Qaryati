@@ -124,6 +124,22 @@ Results and methodology are documented in:
 - [Performance Optimization Report](performance-report.md)
 - [Village Search Optimization ADR](adr/007-optimize-village-search-pagination.md)
 
+
+## Authentication, Rate Limiting, and Testing
+
+- **Authentication & Secrets:** Passwords are hashed with Argon2id. Access tokens are short-lived JWTs (`JWT_ACCESS_TTL`, default `15m`), and refresh tokens rotate on every `/api/v1/auth/refresh` call with only SHA-256 hashes stored in PostgreSQL. CORS is restricted to `FRONTEND_ORIGIN`.
+- **Rate Limiting:** Global throttling defaults to `100` requests per `60000` ms (`THROTTLE_LIMIT` / `THROTTLE_TTL_MS`). Startup schema validation (`environment.schema.ts`) blocks limits above `100` when `NODE_ENV=production` while permitting higher limits in isolated `test` or `development` load-testing runs.
+- **Verification Commands:** Run `pnpm lint`, `pnpm build`, `pnpm --filter @qaryati/backend test` (unit), `pnpm --filter @qaryati/backend migration:show` (migrations), and `pnpm --filter @qaryati/backend test:e2e -- --runInBand --testTimeout=30000` (database-backed E2E).
+
+## Database Indexing Strategy
+
+Qaryati uses targeted B-tree primary, unique, and foreign-key indexes across its migrations:
+
+- **Identity & Auth:** Unique index on `LOWER(email)` in `users`, and indexes on `token_hash` (unique) and `user_id` in `refresh_tokens` for fast authentication and session revocation.
+- **Villages & Domain Data:** Indexes on `governorate_id` in `villages`, `village_id` and `(village_id, name, name_type, language_code)` in `village_alternative_names`, `(village_id, reference_year, source_reference)` in `population_records`, and `(entity_type, entity_id)` / `actor_user_id` in `domain_audit_logs`.
+- **Write Cost Trade-off & Search Decision:** Every index adds `INSERT`/`UPDATE` overhead and WAL volume, especially because domain mutations also write to `domain_audit_logs`. During Phase 4/5 testing, an experimental `pg_trgm` GIN index on village names was evaluated but not chosen by the planner for representative `ILIKE '%term%'` workloads over ~5,000 rows. To avoid permanent write overhead without representative gain, the index was dropped in favor of the `MATERIALIZED` CTE search query (`ADR 007`).
+
+
 ## Security and Production Limitations
 
 The current Compose setup is appropriate for local development and demonstration. Before public production deployment, the team should address:

@@ -8,7 +8,7 @@ The platform treats every village as a rich domain entity rather than a single t
 
 This section describes the technologies used in Qaryati. The project includes a NestJS backend, PostgreSQL database, TypeORM migrations, authentication and authorization, a React frontend, Docker infrastructure, and automated tests.
 
-Village-domain modules, external geocoding integration, verification workflows, and performance-testing functionality have also been developed. Their final integration and release readiness remain subject to verification.
+Village-domain modules, external geocoding integration, verification workflows, and performance-testing functionality have also been developed. 
 
 ### Backend
 
@@ -252,4 +252,4 @@ perf: add village search index
 
 The project includes the full-stack foundation, PostgreSQL migrations, authentication and role-based authorization, village-domain modules, external geocoding integration, verification workflows, and automated testing.
 
-Performance baselines and an experimental village-search optimization have been implemented and documented. Final integration, release verification, and production-readiness checks remain pending.
+Performance baselines, configurable rate limiting, and an experimental village-search optimization (ADR 007) have been implemented, verified, and documented for final release.

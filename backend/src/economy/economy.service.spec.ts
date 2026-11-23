@@ -57,7 +57,7 @@ describe('EconomyService', () => {
     };
 
     it('creates an activity for an existing village', async () => {
-      const result = await service.create('1', dto);
+      const result = await service.create('1', dto, 'test-actor-id');
 
       expect(villagesService.existsById).toHaveBeenCalledWith('1');
 
@@ -80,10 +80,14 @@ describe('EconomyService', () => {
     });
 
     it('stores missing optional fields as null', async () => {
-      await service.create('1', {
-        nameAr: 'التجارة',
-        activityType: EconomicActivityType.TRADE,
-      });
+      await service.create(
+        '1',
+        {
+          nameAr: 'التجارة',
+          activityType: EconomicActivityType.TRADE,
+        },
+        'test-actor-id',
+      );
 
       expect(repo.create).toHaveBeenCalledWith({
         villageId: '1',
@@ -96,11 +100,15 @@ describe('EconomyService', () => {
     });
 
     it('stores source reference when provided', async () => {
-      await service.create('1', {
-        nameAr: 'الحرف اليدوية',
-        activityType: EconomicActivityType.TRADITIONAL_CRAFT,
-        sourceReference: 'سجلات البلدية',
-      });
+      await service.create(
+        '1',
+        {
+          nameAr: 'الحرف اليدوية',
+          activityType: EconomicActivityType.TRADITIONAL_CRAFT,
+          sourceReference: 'سجلات البلدية',
+        },
+        'test-actor-id',
+      );
 
       expect(repo.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -112,7 +120,7 @@ describe('EconomyService', () => {
     it('rejects creation when village does not exist', async () => {
       villagesService.existsById.mockResolvedValue(false);
 
-      await expect(service.create('999', dto)).rejects.toThrow(
+      await expect(service.create('999', dto, 'test-actor-id')).rejects.toThrow(
         NotFoundException,
       );
 

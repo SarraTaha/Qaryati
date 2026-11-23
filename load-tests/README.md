@@ -1,121 +1,222 @@
-# Qaryati performance baseline
 
-These scripts exercise only a disposable development/test database. Never point
-them at production. The dataset is tagged `villages-perf-v1`, and write-test
-villages use a `K6_PERF_WRITE:` marker so reset is deterministic.
+# Qaryati — Performance Testing Guide
 
-## Concepts
+## 1. Purpose
 
-- k6 sends controlled HTTP traffic and records timing and correctness metrics.
-- A virtual user (VU) behaves like one concurrent client repeating a scenario.
-- `avg` is the mean response time; p95 means 95% of requests completed at or
-  below that latency. Throughput is requests per second. Error rate is the
-  fraction of requests that genuinely failed.
-- Realistic data volume matters because SQL plans and search costs can change
-  dramatically between tens and thousands of rows.
-- Qaryati globally throttles clients to 100 requests per 60 seconds and login
-  to 10 per 60 seconds. HTTP 429 is therefore recorded separately as
-  `rate_limit_rate`, not hidden as an application failure.
-- Before/after comparisons are valid only with the same commit, dataset,
-  machine, VUs, duration, pacing and environment.
+This directory contains Grafana k6 tests for evaluating the Qaryati backend.
 
-## Prerequisites and isolated setup
+The tests cover:
+- Village listing, search, and details.
+- Authenticated village creation.
+- HTTP response times and throughput.
+- Application errors and HTTP 429 rate limiting.
 
-1. Start PostgreSQL and the backend, then apply migrations.
-2. Choose a test-only editor password; do not commit it.
-3. Seed the versioned 5,000-village dataset and isolated editor account.
+Run these tests only against an isolated performance-test database. Never execute the write workload against production or shared development data.
+
+Detailed measurements and investigation findings are recorded in `docs/performance-baseline.md`.
+
+## 2. Test Environment
+
+- Backend: NestJS
+- Database: PostgreSQL 17
+- Dedicated database: `qaryati_performance_test`
+- Dataset: 5,000 tagged villages and 5,000 alternative names
+- Load-testing tool: Grafana k6 via Docker
+- Performance test user: `k6-editor@example.test`
+
+The backend must be connected to `qaryati_performance_test`, not the default `qaryati` database.
+
+The performance seed script contains safeguards restricting its use to the dedicated performance database.
+
+## 3. Prerequisites
+
+Start Docker Desktop.
+
+Ensure PostgreSQL is running:
 
 ```powershell
 docker compose up -d postgres
-$env:DATABASE_PASSWORD = "change-me"
+```
+
+Configure the backend to connect to the isolated database, using the PostgreSQL host port configured for local access.
+
+Set the test-only environment variables in the PowerShell session that starts the backend:
+
+```powershell
+$env:NODE_ENV = "test"
+$env:DATABASE_HOST = "localhost"
+$env:DATABASE_PORT = "5433"
+$env:DATABASE_NAME = "qaryati_performance_test"
+$env:THROTTLE_LIMIT = "10000"
+$env:THROTTLE_TTL_MS = "60000"
+```
+
+The database name and port must match the actual local PostgreSQL setup.
+
+Configure the database credentials securely without committing them to Git.
+
+
+Apply migrations to the isolated performance database:
+
+```powershell
 pnpm --dir backend migration:run
-$env:K6_SEED_PASSWORD = "LocalPerf123!"
+```
+
+Set the test-only editor password before seeding:
+
+```powershell
+$env:K6_SEED_PASSWORD = Read-Host "Performance seed password"
+```
+
+Never commit this password.
+
+Seed the performance dataset:
+
+```powershell
 pnpm --dir backend performance:seed
+```
+
+Start the backend using the same isolated database configuration:
+
+```powershell
 pnpm --dir backend dev
 ```
 
-Use the same credentials for k6:
+The backend must use port 3000 and connect to `qaryati_performance_test`.
+
+Before starting the local backend, stop any existing backend Docker container publishing port 3000.
+
+Use the same test-only password as `K6_PASSWORD` when running the authenticated k6 workloads.
+
+
+## 4. Run k6 Through Docker
+
+The k6 container reaches the backend running on the host through:
+
+`http://host.docker.internal:3000/api/v1`
+
+In PowerShell, set the test credentials:
 
 ```powershell
-$env:BASE_URL = "http://localhost:3000/api/v1"
 $env:K6_EMAIL = "k6-editor@example.test"
-$env:K6_PASSWORD = "LocalPerf123!"
+$env:K6_PASSWORD = Read-Host "Performance test password"
 ```
 
-Reset seeded and write-generated villages without touching normal data:
+### Read baseline
+
+10 virtual users for 60 seconds:
 
 ```powershell
-pnpm --dir backend performance:seed -- --reset-only
+docker run --rm `
+  -v "${PWD}:/work" `
+  -w /work `
+  -e K6_EMAIL="$env:K6_EMAIL" `
+  -e K6_PASSWORD="$env:K6_PASSWORD" `
+  grafana/k6:v2.3.0 run `
+  -e BASE_URL=http://host.docker.internal:3000/api/v1 `
+  -e VUS=10 `
+  -e DURATION=60s `
+  load-tests/villages-read.js
 ```
 
-## Day 1: reproducible workloads
+### Write baseline
 
-Run a short smoke test first, then the controlled baseline. A native k6 install
-or the official `grafana/k6` container is acceptable.
+3 virtual users for 30 seconds:
 
 ```powershell
-k6 run -e BASE_URL=$env:BASE_URL -e K6_EMAIL=$env:K6_EMAIL -e K6_PASSWORD=$env:K6_PASSWORD -e VUS=1 -e DURATION=10s load-tests/villages-read.js
-k6 run -e BASE_URL=$env:BASE_URL -e K6_EMAIL=$env:K6_EMAIL -e K6_PASSWORD=$env:K6_PASSWORD -e VUS=10 -e DURATION=2m --summary-export=load-tests/results/read-baseline.json load-tests/villages-read.js
-k6 run -e BASE_URL=$env:BASE_URL -e K6_EMAIL=$env:K6_EMAIL -e K6_PASSWORD=$env:K6_PASSWORD -e VUS=3 -e DURATION=1m -e RUN_ID=baseline-01 --summary-export=load-tests/results/write-baseline.json load-tests/villages-write.js
+docker run --rm `
+  -v "${PWD}:/work" `
+  -w /work `
+  -e K6_EMAIL="$env:K6_EMAIL" `
+  -e K6_PASSWORD="$env:K6_PASSWORD" `
+  grafana/k6:v2.3.0 run `
+  -e BASE_URL=http://host.docker.internal:3000/api/v1 `
+  -e VUS=3 `
+  -e DURATION=30s `
+  -e RUN_ID=write-baseline `
+  load-tests/villages-write.js
 ```
 
-The read scenario mixes paginated list, name search and detail requests. The
-write scenario uses one setup login and unique village names based on run, VU
-and global scenario iteration, avoiding duplicate-data collisions.
+The write workload creates test records. Use a unique `RUN_ID` for each execution and clean up only records created by that run.
 
-## Day 2: measure and investigate
+## 5. Metrics
 
-Record the exact commit and environment before each run:
+Track these measurements:
+
+| Metric | Meaning |
+|---|---|
+| `http_req_duration` | Request latency, including average and p95 |
+| `http_reqs` | Request count and throughput |
+| `http_req_failed` | HTTP failure rate according to k6 expected-status configuration |
+| `genuine_error_rate` | Unexpected application responses excluding 429 |
+| `rate_limit_rate` | Fraction of requests returning HTTP 429 |
+| `checks` | Passed and failed response assertions |
+
+For k6 Rate metrics exported to JSON, use the `value` property.
+
+HTTP 429 responses are monitored separately and are not counted as genuine application errors.
+
+## 6. Recorded Baseline Results
+
+| Metric | Read | Write |
+|---|---:|---:|
+| Average latency | 33.23 ms | 49.26 ms |
+| P95 latency | 54.61 ms | 65.15 ms |
+| Throughput | 99.26 req/s | 5.46 req/s |
+| Requests | 5,984 | 166 |
+| Genuine errors | 0% | 0% |
+| HTTP 429 | 0% | 0% |
+| Checks passed | 100% | 100% |
+
+The read run used 10 virtual users for 60 seconds. The write run used 3 virtual users for 30 seconds.
+
+These are local test results, not production performance guarantees.
+
+## 7. Database Investigation
+
+The village search query uses leading-wildcard `ILIKE` matching and searches alternative names.
+
+The following were investigated:
+
+- PostgreSQL execution plans and statistics.
+- JIT-related query overhead.
+- Connection-pool behavior.
+- An experimental GIN trigram index.
+
+The trigram index showed faster execution when explicitly forced for one selective query, but normal query planning did not demonstrate a consistent benefit.
+
+The experimental index was removed. No production migration was added for it.
+
+The investigation and its limitations are documented in `docs/performance-baseline.md`.
+
+## 8. Safety and Reproducibility
+
+Before every test:
+
+1. Confirm that the backend is connected to `qaryati_performance_test`.
+2. Verify the intended test dataset and credentials.
+3. Record the Git commit and workload settings.
+4. Keep Docker Desktop and PostgreSQL running.
+5. Avoid running read and write workloads simultaneously when comparing results.
+6. Never commit passwords, `.env` secrets, or generated test data.
+7. Never reset or delete non-performance data.
+
+Raw k6 JSON results are stored locally in `load-tests/results/` and ignored by Git.
+
+For meaningful before/after comparisons, use equivalent datasets, environments, VUs, durations, pacing, and test scripts.
+
+## 9. Validation Before Release
+
+Run the project's checks:
 
 ```powershell
-git rev-parse HEAD
-docker compose ps
-docker stats --no-stream
-```
-
-Capture `http_req_duration` avg/p95, `http_reqs` rate, `genuine_error_rate`,
-`rate_limit_rate`, VUs and duration. Investigate status codes separately:
-
-- 429: expected throttling pressure.
-- 401/403: token, account or role setup problem.
-- 409: data-collision bug in the write script.
-- 5xx: genuine application/database failure.
-
-Do not call the search query a confirmed bottleneck without evidence. Run the
-query with `EXPLAIN (ANALYZE, BUFFERS)` against the seeded test database and
-preserve the plan. The current candidate is leading-wildcard `ILIKE` across
-current and alternative names plus the separate count query. Rotation two can
-evaluate a `pg_trgm`/GIN approach only after the unoptimized baseline is saved.
-
-Generated result JSON belongs under `load-tests/results/` and is ignored by
-Git; summarize stable evidence in `docs/performance-baseline.md` instead.
-
-## Verify, commit and open the PR
-
-After the geocoding PR is merged, update this branch from `develop`, resolve
-any real conflicts, then rerun every check and both controlled baselines:
-
-```powershell
-git fetch origin
-git rebase origin/develop
 pnpm lint
 pnpm test
 pnpm build
-git rev-parse HEAD
 ```
 
-Copy the measured values and exact commands into
-`docs/performance-baseline.md`. Then create focused commits and push:
+Apply migrations and run E2E tests against an isolated test database according to the backend test configuration.
 
-```powershell
-git add backend/package.json backend/scripts/seed-performance-data.ts load-tests
-git commit -m "test: add reproducible k6 performance workloads"
-git add docs/performance-baseline.md
-git commit -m "docs: record performance baseline and investigation plan"
-git push -u origin test/k6-performance-baseline
-```
+Verify that the backend Docker image builds, its migrations execute successfully, and its health endpoint reports a healthy application.
 
-Open a Pull Request from `test/k6-performance-baseline` into `develop`. Its
-description must include the read/write workload design, commit and dataset,
-commands, avg/p95/throughput/error and 429 rates, resource context, evidence,
-known limitations, and the unimplemented rotation-two optimization plan.
+Commit performance documentation and code changes on the designated feature branch before integration into `develop`.

@@ -51,10 +51,14 @@ describe('HistoryService', () => {
     repository.findOneBy.mockResolvedValue(null);
 
     await expect(
-      service.put('1', {
-        overview: 'Historic account',
-        sourceReference: 'Archive',
-      }),
+      service.put(
+        '1',
+        {
+          overview: 'Historic account',
+          sourceReference: 'Archive',
+        },
+        'test-actor-id',
+      ),
     ).resolves.toEqual(
       expect.objectContaining({
         villageId: '1',
@@ -66,10 +70,14 @@ describe('HistoryService', () => {
     repository.findOneBy.mockResolvedValue({ id: '1' });
 
     await expect(
-      service.put('1', {
-        overview: 'Changed',
-        sourceReference: 'New archive',
-      }),
+      service.put(
+        '1',
+        {
+          overview: 'Changed',
+          sourceReference: 'New archive',
+        },
+        'test-actor-id',
+      ),
     ).rejects.toThrow(ConflictException);
   });
 });

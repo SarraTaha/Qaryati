@@ -115,31 +115,18 @@ export class VillagesService {
     const sortBy = query.sortBy ?? VillageSortBy.NameAr;
     const sortOrder = query.sortOrder ?? 'ASC';
 
+    // Search is the measured optimization candidate. Keep the established
+    // TypeORM path for unfiltered listings to avoid changing unrelated behavior.
+    if (query.search) {
+      return this.findAllSearchOptimized(query, page, limit, sortBy, sortOrder);
+    }
+
     const qb = this.villages.createQueryBuilder('village');
 
     if (query.governorateId !== undefined) {
       qb.andWhere('village.governorate_id = :governorateId', {
         governorateId: query.governorateId,
       });
-    }
-
-    if (query.search) {
-      // Escape LIKE wildcards to search for literal user input.
-      const escapedSearch = query.search.replace(/[\\%_]/g, '\\$&');
-
-      qb.andWhere(
-        `(
-          village.name_ar ILIKE :search ESCAPE '\\'
-          OR village.name_en ILIKE :search ESCAPE '\\'
-          OR EXISTS (
-            SELECT 1
-            FROM village_alternative_names alternative_name
-            WHERE alternative_name.village_id = village.id
-              AND alternative_name.name ILIKE :search ESCAPE '\\'
-          )
-        )`,
-        { search: `%${escapedSearch}%` },
-      );
     }
 
     const total = await qb.getCount();
@@ -161,6 +148,94 @@ export class VillagesService {
       total,
       totalPages: Math.ceil(total / limit),
     };
+  }
+
+  /**
+   * Reuse the filtered search set for both the exact total and the page.
+   * A LEFT JOIN guarantees the total is still available for empty pages.
+   * Only the isolated search path uses raw SQL; names and ordering are fixed
+   * identifiers, and all user values are bound parameters.
+   */
+  private async findAllSearchOptimized(
+    query: VillageQueryDto,
+    page: number,
+    limit: number,
+    sortBy: VillageSortBy,
+    sortOrder: 'ASC' | 'DESC',
+  ): Promise<PaginatedVillages> {
+    const sortColumns: Record<VillageSortBy, string> = {
+      [VillageSortBy.NameAr]: 'name_ar',
+      [VillageSortBy.NameEn]: 'name_en',
+      [VillageSortBy.CreatedAt]: 'created_at',
+    };
+    const sortColumn = sortColumns[sortBy];
+    const escapedSearch = query.search!.replace(/[\\%_]/g, '\\$&');
+    const params: (string | number)[] = [`%${escapedSearch}%`];
+    const governorateFilter =
+      query.governorateId === undefined
+        ? ''
+        : `AND v.governorate_id = $${params.push(query.governorateId)}`;
+    const limitParam = `$${params.push(limit)}`;
+    const offsetParam = `$${params.push((page - 1) * limit)}`;
+
+    interface SearchRow {
+      total_count: string;
+      id: string | null;
+      name_ar: string | null;
+      name_en: string | null;
+      name_origin: string | null;
+      governorate_id: string | null;
+      latitude: string | null;
+      longitude: string | null;
+      location_description: string | null;
+      created_at: Date | null;
+      updated_at: Date | null;
+    }
+
+    const rows: SearchRow[] = await this.dataSource.query(
+      `WITH matched AS MATERIALIZED (
+         SELECT v.id, v.name_ar, v.name_en, v.name_origin,
+                v.governorate_id, v.latitude, v.longitude,
+                v.location_description, v.created_at, v.updated_at
+         FROM villages v
+         WHERE (
+           v.name_ar ILIKE $1 ESCAPE '\\'
+           OR v.name_en ILIKE $1 ESCAPE '\\'
+           OR EXISTS (
+             SELECT 1 FROM village_alternative_names a
+             WHERE a.village_id = v.id AND a.name ILIKE $1 ESCAPE '\\'
+           )
+         ) ${governorateFilter}
+       ), totals AS (SELECT COUNT(*) AS total_count FROM matched)
+       SELECT totals.total_count, page_rows.*
+       FROM totals
+       LEFT JOIN LATERAL (
+         SELECT * FROM matched
+         ORDER BY ${sortColumn} ${sortOrder}, id ASC
+         LIMIT ${limitParam} OFFSET ${offsetParam}
+       ) page_rows ON TRUE`,
+      params,
+    );
+
+    const total = Number(rows[0]?.total_count ?? 0);
+    const items = rows
+      .filter((row) => row.id !== null)
+      .map((row) => {
+        const dto = new VillageResponseDto();
+        dto.id = row.id!;
+        dto.nameAr = row.name_ar!;
+        dto.nameEn = row.name_en;
+        dto.nameOrigin = row.name_origin;
+        dto.governorateId = row.governorate_id!;
+        dto.latitude = row.latitude;
+        dto.longitude = row.longitude;
+        dto.locationDescription = row.location_description;
+        dto.createdAt = row.created_at!;
+        dto.updatedAt = row.updated_at!;
+        return dto;
+      });
+
+    return { items, page, limit, total, totalPages: Math.ceil(total / limit) };
   }
 
   async findOne(id: string): Promise<VillageResponseDto> {

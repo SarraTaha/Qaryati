@@ -24,8 +24,34 @@ export const options = {
   thresholds: {
     checks: ["rate>0.99"],
     genuine_error_rate: ["rate<0.01"],
+    rate_limit_rate: ["rate<0.01"],
+
     http_req_duration: ["avg<500", "p(95)<1000"],
-  },
+
+    // Village listing
+    "http_req_duration{endpoint:villages-list}": [
+      "avg<500",
+      "p(95)<1000",
+    ],
+
+    // Village search
+    "http_req_duration{endpoint:villages-search}": [
+      "avg<500",
+      "p(95)<1000",
+    ],
+
+    // Selective village search
+    "http_req_duration{endpoint:villages-search-selective}": [
+      "avg<500",
+      "p(95)<1000",
+    ],
+
+    // Village details
+    "http_req_duration{endpoint:village-detail}": [
+      "avg<500",
+      "p(95)<1000",
+    ],
+},
 };
 
 export function setup() {
@@ -74,6 +100,23 @@ export default function (data) {
   check(searchResponse, {
     "search succeeded or was rate limited": (res) =>
       res.status === 200 || res.status === 429,
+  });
+
+  const selectiveSearchResponse = http.get(
+    `${apiBaseUrl}/villages?search=${encodeURIComponent("قرية أداء 4999")}&page=1&limit=20`,
+    requestParams(data.token, "villages-search-selective"),
+  );
+
+  recordOutcome(selectiveSearchResponse, [200]);
+
+  check(selectiveSearchResponse, {
+    "selective search succeeded or was rate limited": (res) =>
+      res.status === 200 || res.status === 429,
+    "selective search returned paginated results": (res) =>
+      res.status === 429 ||
+      (res.status === 200 &&
+        Array.isArray(res.json("items")) &&
+        res.json("total") > 0),
   });
 
   const villageId = data.villageIds[(__VU + __ITER) % data.villageIds.length];

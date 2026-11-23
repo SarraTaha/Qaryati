@@ -53,7 +53,7 @@ describe('FacilitiesService', () => {
 
   describe('create', () => {
     it('creates a facility for an existing village', async () => {
-      const result = await service.create('1', dto);
+      const result = await service.create('1', dto, 'test-actor-id');
 
       expect(villagesService.existsById).toHaveBeenCalledWith('1');
       expect(repo.create).toHaveBeenCalledWith({
@@ -75,11 +75,15 @@ describe('FacilitiesService', () => {
     });
 
     it('preserves coordinate strings when saving', async () => {
-      await service.create('1', {
-        ...dto,
-        latitude: '31.500000',
-        longitude: '35.250000',
-      });
+      await service.create(
+        '1',
+        {
+          ...dto,
+          latitude: '31.500000',
+          longitude: '35.250000',
+        },
+        'test-actor-id',
+      );
 
       expect(repo.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -91,7 +95,7 @@ describe('FacilitiesService', () => {
 
     it('rejects latitude without longitude', async () => {
       await expect(
-        service.create('1', { ...dto, latitude: '31.500000' }),
+        service.create('1', { ...dto, latitude: '31.500000' }, 'test-actor-id'),
       ).rejects.toThrow(BadRequestException);
 
       expect(repo.save).not.toHaveBeenCalled();
@@ -99,7 +103,11 @@ describe('FacilitiesService', () => {
 
     it('rejects longitude without latitude', async () => {
       await expect(
-        service.create('1', { ...dto, longitude: '35.250000' }),
+        service.create(
+          '1',
+          { ...dto, longitude: '35.250000' },
+          'test-actor-id',
+        ),
       ).rejects.toThrow(BadRequestException);
 
       expect(repo.save).not.toHaveBeenCalled();
@@ -107,28 +115,36 @@ describe('FacilitiesService', () => {
 
     it('rejects latitude outside the permitted range', async () => {
       await expect(
-        service.create('1', {
-          ...dto,
-          latitude: '91.000000',
-          longitude: '35.250000',
-        }),
+        service.create(
+          '1',
+          {
+            ...dto,
+            latitude: '91.000000',
+            longitude: '35.250000',
+          },
+          'test-actor-id',
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('rejects longitude outside the permitted range', async () => {
       await expect(
-        service.create('1', {
-          ...dto,
-          latitude: '31.500000',
-          longitude: '181.000000',
-        }),
+        service.create(
+          '1',
+          {
+            ...dto,
+            latitude: '31.500000',
+            longitude: '181.000000',
+          },
+          'test-actor-id',
+        ),
       ).rejects.toThrow(BadRequestException);
     });
 
     it('rejects creation when the village does not exist', async () => {
       villagesService.existsById.mockResolvedValue(false);
 
-      await expect(service.create('999', dto)).rejects.toThrow(
+      await expect(service.create('999', dto, 'test-actor-id')).rejects.toThrow(
         NotFoundException,
       );
 

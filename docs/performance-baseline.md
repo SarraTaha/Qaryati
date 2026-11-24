@@ -1,6 +1,8 @@
 
 # Qaryati — Performance Baseline and Investigation Report
 
+> **Historical context — November 24, 2026:** This document preserves the original 5,000-village performance baseline and investigation. Its measurements and decisions reflect the evidence available at that stage. The latest 50,000-village optimization results and updated architectural decision are documented in Section 11 of [Performance Optimization Report](performance-report.md) and [ADR 007](adr/007-optimize-village-search-pagination.md).
+
 ## 1. Objective
 
 Evaluate the Qaryati backend under controlled HTTP workloads, establish reproducible performance measurements, investigate potential bottlenecks, and document evidence-based optimization decisions.
@@ -123,6 +125,10 @@ For a common alternative-name search, execution was approximately 11.73 ms befor
 **Decision:** Do not introduce the experimental trigram index into production migrations without further evidence that it improves representative application queries under normal planner settings.
 
 The experimental index was removed from the performance database.
+
+**Subsequent decision — November 24, 2026:** The historical decision above was superseded by controlled benchmarks using 50,000 villages and 50,000 alternative names. The current implementation combines a two-branch UNION query with three GIN trigram indexes introduced through an additive TypeORM migration.
+
+The latest evidence supports retaining the optimization, subject to final team and release review. See Section 11 of [Performance Optimization Report](performance-report.md) and [ADR 007](adr/007-optimize-village-search-pagination.md) for the updated results, methodology, and limitations.
 
 ## 5. Connection Pool Investigation
 

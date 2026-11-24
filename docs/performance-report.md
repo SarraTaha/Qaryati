@@ -551,22 +551,22 @@ write-maintenance costs remain documented limitations.
 This conclusion supersedes the earlier experimental optimization
 conclusion in Section 10 without removing its historical evidence.
 
-### 11.13 Independent SQL-Level Verification
+### 11.13 Supplementary SQL-Level Analysis — AI-Assisted Review
 
-An independent repository review on November 24, 2026,
-included additional PostgreSQL query-plan experiments to
-investigate the interaction between query restructuring and
-trigram indexing.
+An AI-assisted repository review (Claude) on November 24, 2026,
+reported additional PostgreSQL query-plan experiments to investigate
+the interaction between query restructuring and trigram indexing.
 
-The reviewer used PostgreSQL 16 in a separate sandbox environment
-with a different locale from the original PostgreSQL 17 environment.
+The experiments were conducted in a separate PostgreSQL 16 sandbox
+environment with a different locale from the project's original
+PostgreSQL 17 benchmark environment.
 
 The dataset was generated using the project's existing performance
 seed script and contained 50,000 villages and 50,000 alternative
 names.
 
-The following results were reported by the independent reviewer
-as medians of five EXPLAIN ANALYZE runs per configuration.
+The following SQL execution times were reported by Claude as
+medians of five EXPLAIN ANALYZE runs per configuration.
 
 | Query and index configuration | Selective | Medium | Broad |
 |---|---:|---:|---:|
@@ -575,41 +575,35 @@ as medians of five EXPLAIN ANALYZE runs per configuration.
 | Two-branch UNION without trigram indexes | 72 ms | 77 ms | 115 ms |
 | Two-branch UNION with trigram indexes | 2.4 ms | 3.6 ms | 78 ms |
 
-The reviewer observed a sequential scan on the villages table
-for the previous query with trigram indexes.
+The AI-assisted review reported a sequential scan on the villages
+table for the previous query with trigram indexes.
 
-The results indicate that the combination of query restructuring
-and trigram indexing provides the largest benefit for selective
-and medium-selectivity searches.
+The reported results suggest that the combination of query
+restructuring and trigram indexing provides the largest benefit
+for selective and medium-selectivity searches.
 
-For selective search, the indexed UNION query was approximately
-31 times faster at SQL level than the previous indexed query.
+For selective search, the previous indexed query took approximately
+31 times as long as the indexed UNION query at SQL level
+(75 ms compared with 2.4 ms).
 
 These measurements provide supplementary evidence for the
 interaction between query structure and index usage.
 
-They do not replace the original HTTP benchmarks, independently
-establish HTTP-level index benefits, or guarantee equivalent
-timings in the PostgreSQL 17 environment.
+#### Evidence provenance and limitations
 
-The SQL timings and query-plan observations were reported by
-the independent reviewer. Raw EXPLAIN ANALYZE output was not
-included in the repository and these measurements have not been
-independently reproduced by the project team.
+- The SQL timings and execution-plan observations were reported
+  by Claude through an AI-assisted review.
+- The experiments used PostgreSQL 16 rather than the project's
+  PostgreSQL 17 benchmark environment.
+- Raw EXPLAIN ANALYZE output is not retained in the repository.
+- The project team has not independently reproduced these SQL
+  measurements.
+- The reported SQL timings do not establish equivalent HTTP-level
+  improvements or isolate index benefits at the HTTP level.
+- These findings supplement, rather than replace, the project's
+  locally executed HTTP benchmarks and functional verification.
 
-The independent review also reported:
-
-- Successful backend build.
-- Zero TypeScript compilation errors, including test files.
-- Successful ESLint verification across backend source and tests.
-- 247/247 passing unit tests across 28 suites.
-- Successful application of all 15 migrations to an empty database.
-- Successful rollback and reapplication of the trigram-index migration.
-- Confirmation of Arabic trigram support.
-- Recalculation of the ten k6 benchmark summaries, matching the
-  documented medians within rounding precision.
-
-The reviewer could not execute the village E2E suite successfully
-because of a sandbox environment issue. The project's locally
-executed E2E results remain the functional verification evidence
-for this optimization.
+The primary evidence supporting the optimization decision remains
+the ten retained k6 benchmark summaries, the locally executed
+village E2E tests, and the migration and index verification
+documented in Sections 11.5–11.11.

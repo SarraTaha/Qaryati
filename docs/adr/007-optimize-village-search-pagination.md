@@ -223,11 +223,12 @@ Detailed results and methodological limitations are documented
 in Section 11 of docs/performance-report.md.
 
 
-### Independent SQL-Level Verification
+### Supplementary SQL-Level Analysis — AI-Assisted Review
 
-An independent repository review on November 24, 2026,
-reported additional EXPLAIN ANALYZE measurements using
-PostgreSQL 16 and the project's 50,000-village dataset.
+An AI-assisted repository review (Claude) on November 24, 2026,
+reported additional EXPLAIN ANALYZE measurements using PostgreSQL 16
+in a separate sandbox environment and the project's existing
+50,000-village and 50,000-alternative-name dataset generation process.
 
 | Query and index configuration | Selective | Medium | Broad |
 |---|---:|---:|---:|
@@ -236,21 +237,24 @@ PostgreSQL 16 and the project's 50,000-village dataset.
 | Two-branch UNION without trigram indexes | 72 ms | 77 ms | 115 ms |
 | Two-branch UNION with trigram indexes | 2.4 ms | 3.6 ms | 78 ms |
 
-These reported medians of five runs per configuration
-support the interaction between query restructuring
-and trigram indexing.
+These reported medians of five runs per configuration suggest
+that query restructuring and trigram indexing work together
+to improve selective and medium-selectivity search performance.
 
-The measurements are supplementary SQL-level evidence,
-not a replacement for the original PostgreSQL 17 HTTP
-benchmarks.
+The measurements are supplementary SQL-level evidence reported
+through an AI-assisted review, not a replacement for the project's
+locally executed PostgreSQL 17 HTTP benchmarks.
 
-Raw execution plans were not included in the repository,
+Raw execution plans are not retained in the repository,
 and the project team has not independently reproduced
 these additional measurements.
 
-See Section 11.13 of `docs/performance-report.md` for
-the review environment, verification results and limitations.
+The primary evidence supporting this decision remains the
+controlled HTTP benchmarks, locally executed functional tests,
+and migration verification.
 
+See Section 11.13 of `docs/performance-report.md` for
+the review environment, evidence provenance and limitations.
 
 
 ## Database Migration
@@ -394,8 +398,10 @@ Required release verification:
   and document the observed write bottlenecks.
 - Complete broader repository-level release verification.
 - Confirm full TypeScript checking in the final release
-  environment. The independent review reported zero
-  TypeScript errors, including test files.
+  environment. The AI-assisted repository review (Claude)
+  reported zero TypeScript errors, including test files,
+  in its separate sandbox environment. Final verification
+  by the project team remains required.
 - Obtain team review and final acceptance.
 
 Optional future investigations:
@@ -415,10 +421,14 @@ of the current optimization.
 The two-branch UNION implementation and additive trigram-index
 migration are recommended for retention.
 
-The recommendation is supported by substantial selective
-and medium-selectivity search improvements, successful
-functional verification, and supplementary SQL-level
-evidence reported by the independent reviewer.
+The recommendation is primarily supported by the project's
+controlled HTTP benchmarks demonstrating substantial selective
+and medium-selectivity search improvements, successful functional
+verification, and migration verification.
+
+Supplementary SQL-level findings reported through the AI-assisted
+review (Claude) provide additional supporting evidence, subject
+to the documented provenance and reproducibility limitations.
 
 The measured overall average latency reduction and throughput
 increase are related outcomes of the tested closed-loop

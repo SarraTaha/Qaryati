@@ -341,7 +341,7 @@ The optimization was evaluated against the following criteria:
 | Selective search P95 improves by at least 30% | 76.0% reduction | Passed |
 | Medium search median latency does not regress by more than 10% | Average and P95 improved | Passed |
 | Broad search median latency does not regress by more than 10% | Average and P95 improved | Passed |
-| Overall median P95 does not regress | 3.3% reduction | Passed |
+| Overall median P95 does not regress | No observed median regression; run ranges overlap | Passed |
 | Genuine application errors remain absent | 0% | Passed |
 | HTTP 429 responses remain absent | 0% | Passed |
 | Configured k6 thresholds pass | All ten runs passed | Passed |
@@ -358,11 +358,9 @@ new trigram-index migration.
 | Verification | Result |
 |---|---|
 | Village E2E tests before migration | 85/85 passed |
-| Trigram-index migration | Successfully applied |
-| Database index verification | All three indexes confirmed |
+| Additive trigram-index migration | Passed |
+| PostgreSQL index verification | 3/3 confirmed |
 | Village E2E tests after migration | 85/85 passed |
-
-
 | Backend application build | Passed |
 | ESLint for modified backend files | Passed |
 | Village-service unit tests | 41/41 passed |
@@ -399,32 +397,74 @@ The formal migration was not applied to the performance
 database during this experiment because equivalent experimental
 indexes were already present.
 
+The experimental indexes in `qaryati_performance_test` and
+the migration-created indexes in `qaryati_audit_test` were
+compared using PostgreSQL's `pg_indexes` catalog.
+
+All three index definitions matched in their target tables,
+indexed columns, GIN access method, and `gin_trgm_ops`
+operator class. Neither configuration used partial-index
+predicates.
+
+The only observed difference was the index names.
+
+This confirms that the experimental and migration-created
+indexes are structurally equivalent.
+
+
+
 ### 11.10 Limitations and Trade-offs
 
 - The optimized implementation substantially improves selective
   and medium-selectivity search latency.
 
-- Broad search shows a modest median improvement rather than
-  a substantial performance gain.
+- Broad search satisfies the median-based acceptance criterion,
+  but the observed median reduction is modest.
 
-- Optimized runs 04 and 05 exhibited higher latency than the
-  first three optimized runs. Both runs are retained in the
-  reported results.
+- Optimized runs 04 and 05 exhibited a system-wide increase in
+  latency across all measured endpoints compared with optimized
+  runs 01-03. Village listing average latency increased to
+  approximately 41-42 ms, while detail average latency increased
+  to approximately 33 ms.
 
-- Broad search P95 exceeded the corresponding baseline by more
-  than 10% in optimized runs 04 and 05, despite satisfying the
-  median-based acceptance criterion.
+- Broad search P95 also exceeded the corresponding baseline by
+  more than 10% in optimized runs 04 and 05. However, the slowdown
+  was not isolated to search endpoints. Its cause remains
+  unexplained, and environmental noise or resource contention
+  are possible but unconfirmed explanations.
+
+- All ten measured runs are retained in the reported results.
+  No unfavorable measurements were excluded.
 
 - Village listing and detail endpoints exhibited higher median
-  latency, particularly at P95.
+  latency, particularly at P95. Detail latency was also slightly
+  higher during optimized runs 01-03.
 
-- The benchmark uses a closed-loop workload. Faster search
-  operations increase the achieved request rate, which may
-  influence other endpoints. These measurements do not establish
-  the cause of the listing and detail regressions.
+- Overall median P95 decreased from 154.89 ms to 149.75 ms.
+  However, the baseline run range (152.78-161.37 ms) overlaps
+  with the optimized run range (143.46-165.76 ms). Therefore,
+  the median-based no-regression criterion was satisfied, but
+  a reliable overall P95 improvement has not been established.
+
+- The benchmark uses a closed-loop workload. Faster requests
+  increase the achieved request rate, meaning that latency
+  reduction and throughput improvement are related outcomes
+  rather than independent performance gains.
+
+- Overall average latency depends on the tested workload mix,
+  which gives approximately equal representation to listing,
+  broad search, medium search, selective search and detail
+  requests. Different production traffic distributions may
+  produce different aggregate results.
+
+- The measurements do not establish the cause of the observed
+  listing and detail regressions.
 
 - The independent performance contribution of the trigram
   indexes was not isolated by the HTTP comparison.
+
+- Search terms shorter than three characters may not benefit
+  from trigram indexing and can require sequential scans.
 
 - GIN indexes introduce additional storage and write-maintenance
   costs that have not yet been quantified.
@@ -465,8 +505,9 @@ Optimized summaries:
 - `optimized-04.json`
 - `optimized-05.json`
 
-All ten summary files were verified to exist locally
-and staged for version control.
+All ten measured summary files are retained in the repository
+under `load-tests/results/trigram-search/` as reproducible
+benchmark evidence.
 
 The workload is defined in `load-tests/villages-read.js`,
 including the new medium-selectivity search scenario and its
@@ -478,9 +519,19 @@ The controlled 50,000-village experiment demonstrates a substantial
 performance improvement for selective and medium-selectivity village
 search in the tested indexed environment.
 
+Median selective and medium search average latencies decreased
+by approximately 80%, satisfying the predefined performance
+acceptance criteria.
+
 Median overall average latency decreased by 47.9%, while median
-throughput increased by 48.1%. Selective and medium search average
-latencies decreased by approximately 80%.
+throughput increased by 48.1%. These are related outcomes of
+the closed-loop benchmark and depend on the tested workload mix.
+They should not be interpreted as independent performance gains
+or generalized to all production traffic distributions.
+
+The overall median P95 no-regression criterion was satisfied.
+However, overlapping run ranges prevent a reliable claim of
+overall P95 improvement.
 
 All ten benchmark runs passed their configured thresholds without
 recorded HTTP failures, genuine application errors or rate-limited
@@ -493,9 +544,72 @@ Based on the measured search improvements and functional verification,
 the two-branch UNION implementation and additive trigram-index migration
 are recommended for retention, subject to final release review.
 
-The observed endpoint regressions, runtime variability and unmeasured
-write-maintenance costs remain documented limitations requiring
-consideration during subsequent verification.
+The system-wide slowdown observed in optimized runs 04 and 05,
+the listing and detail latency regressions, and unmeasured index
+write-maintenance costs remain documented limitations.
 
 This conclusion supersedes the earlier experimental optimization
 conclusion in Section 10 without removing its historical evidence.
+
+### 11.13 Independent SQL-Level Verification
+
+An independent repository review on November 24, 2026,
+included additional PostgreSQL query-plan experiments to
+investigate the interaction between query restructuring and
+trigram indexing.
+
+The reviewer used PostgreSQL 16 in a separate sandbox environment
+with a different locale from the original PostgreSQL 17 environment.
+
+The dataset was generated using the project's existing performance
+seed script and contained 50,000 villages and 50,000 alternative
+names.
+
+The following results were reported by the independent reviewer
+as medians of five EXPLAIN ANALYZE runs per configuration.
+
+| Query and index configuration | Selective | Medium | Broad |
+|---|---:|---:|---:|
+| Previous query without trigram indexes | 94 ms | 108 ms | 81 ms |
+| Previous query with trigram indexes | 75 ms | 74 ms | 85 ms |
+| Two-branch UNION without trigram indexes | 72 ms | 77 ms | 115 ms |
+| Two-branch UNION with trigram indexes | 2.4 ms | 3.6 ms | 78 ms |
+
+The reviewer observed a sequential scan on the villages table
+for the previous query with trigram indexes.
+
+The results indicate that the combination of query restructuring
+and trigram indexing provides the largest benefit for selective
+and medium-selectivity searches.
+
+For selective search, the indexed UNION query was approximately
+31 times faster at SQL level than the previous indexed query.
+
+These measurements provide supplementary evidence for the
+interaction between query structure and index usage.
+
+They do not replace the original HTTP benchmarks, independently
+establish HTTP-level index benefits, or guarantee equivalent
+timings in the PostgreSQL 17 environment.
+
+The SQL timings and query-plan observations were reported by
+the independent reviewer. Raw EXPLAIN ANALYZE output was not
+included in the repository and these measurements have not been
+independently reproduced by the project team.
+
+The independent review also reported:
+
+- Successful backend build.
+- Zero TypeScript compilation errors, including test files.
+- Successful ESLint verification across backend source and tests.
+- 247/247 passing unit tests across 28 suites.
+- Successful application of all 15 migrations to an empty database.
+- Successful rollback and reapplication of the trigram-index migration.
+- Confirmation of Arabic trigram support.
+- Recalculation of the ten k6 benchmark summaries, matching the
+  documented medians within rounding precision.
+
+The reviewer could not execute the village E2E suite successfully
+because of a sandbox environment issue. The project's locally
+executed E2E results remain the functional verification evidence
+for this optimization.

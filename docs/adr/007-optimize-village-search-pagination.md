@@ -222,6 +222,37 @@ than the independent contribution of the indexes.
 Detailed results and methodological limitations are documented
 in Section 11 of docs/performance-report.md.
 
+
+### Independent SQL-Level Verification
+
+An independent repository review on November 24, 2026,
+reported additional EXPLAIN ANALYZE measurements using
+PostgreSQL 16 and the project's 50,000-village dataset.
+
+| Query and index configuration | Selective | Medium | Broad |
+|---|---:|---:|---:|
+| Previous query without trigram indexes | 94 ms | 108 ms | 81 ms |
+| Previous query with trigram indexes | 75 ms | 74 ms | 85 ms |
+| Two-branch UNION without trigram indexes | 72 ms | 77 ms | 115 ms |
+| Two-branch UNION with trigram indexes | 2.4 ms | 3.6 ms | 78 ms |
+
+These reported medians of five runs per configuration
+support the interaction between query restructuring
+and trigram indexing.
+
+The measurements are supplementary SQL-level evidence,
+not a replacement for the original PostgreSQL 17 HTTP
+benchmarks.
+
+Raw execution plans were not included in the repository,
+and the project team has not independently reproduced
+these additional measurements.
+
+See Section 11.13 of `docs/performance-report.md` for
+the review environment, verification results and limitations.
+
+
+
 ## Database Migration
 
 The following additive migration introduces the required
@@ -271,20 +302,37 @@ already present.
   temporary-storage requirements.
 - Exact total counts remain potentially expensive.
 - Broad searches benefit less than selective searches.
-- Optimized runs 04 and 05 showed increased latency.
-- Broad search P95 regressed by more than 10% in those
-  two individual runs.
+- Optimized runs 04 and 05 exhibited a system-wide increase
+  in latency across all measured endpoints compared with
+  optimized runs 01-03.
+- Broad search P95 exceeded the corresponding baseline by
+  more than 10% in those two runs. However, the slowdown
+  was not isolated to search endpoints, and its cause
+  remains unexplained.
+- All ten measured runs are retained without excluding
+  unfavorable results.
 - Village listing and detail latency increased in the
-  median comparison.
-- Higher achieved throughput under the closed-loop workload
-  may influence unchanged endpoints, but causality has not
-  been established.
+  median comparison. Detail latency was also slightly
+  higher during optimized runs 01-03.
+- Overall median P95 satisfied the no-regression criterion,
+  but overlapping run ranges do not establish a reliable
+  P95 improvement.
+- Latency reduction and throughput improvement are related
+  outcomes of the closed-loop workload rather than
+  independent performance gains.
+- Aggregate latency improvements depend on the tested
+  workload mix and may differ under production traffic.
+- Higher achieved throughput may influence unchanged
+  endpoints, but causality has not been established.
+- Search terms shorter than three characters may not
+  benefit from trigram indexing.
 - GIN indexes introduce unmeasured write-maintenance
   and storage costs.
 - Index creation may affect concurrent writes during deployment.
 - Production migration permissions require verification.
 - Results are limited to a synthetic dataset, one local
   environment and one concurrency level.
+
 
 ## Verification and Acceptance Criteria
 
@@ -315,7 +363,7 @@ of the latest implementation.
 | ESLint for modified backend files | Passed |
 | Village-service unit tests | 41/41 passed |
 | Git whitespace validation for tracked and staged changes | Passed |
-| k6 JSON benchmark evidence | 10/10 files staged |
+| k6 JSON benchmark evidence | 10/10 files retained under `load-tests/results/trigram-search/` |
 
 Functional verification covers Arabic and English search,
 alternative names, duplicate prevention, governorate filtering,
@@ -330,7 +378,7 @@ SQL injection payload handling and literal wildcard handling.
 | Selective P95 latency improves by at least 30% | Passed |
 | Medium median latency does not regress by more than 10% | Passed |
 | Broad median latency does not regress by more than 10% | Passed |
-| Overall median P95 does not regress | Passed |
+| Overall median P95 does not regress | Passed — run ranges overlap; improvement not established |
 | No genuine application errors | Passed |
 | No HTTP 429 responses | Passed |
 | All configured k6 thresholds pass | Passed |
@@ -340,13 +388,27 @@ median-based performance acceptance criteria.
 
 ### Outstanding Issues
 
-- Complete full authenticated write-load verification.
-- Quantify index storage and write-maintenance costs.
-- Review listing and detail latency regressions.
+Required release verification:
+
+- Complete full authenticated write-load verification
+  and document the observed write bottlenecks.
 - Complete broader repository-level release verification.
-- Recheck previously reported TypeScript errors in existing
-  teammate test files.
+- Confirm full TypeScript checking in the final release
+  environment. The independent review reported zero
+  TypeScript errors, including test files.
 - Obtain team review and final acceptance.
+
+Optional future investigations:
+
+- Quantify index storage and write-maintenance costs.
+- Investigate listing and detail latency regressions.
+- Investigate the system-wide slowdown observed in
+  optimized runs 04 and 05.
+- Evaluate ID-only UNION deduplication if further
+  broad-search optimization becomes necessary.
+
+These optional investigations do not block retention
+of the current optimization.
 
 ## Decision Outcome
 
@@ -354,8 +416,16 @@ The two-branch UNION implementation and additive trigram-index
 migration are recommended for retention.
 
 The recommendation is supported by substantial selective
-and medium-selectivity search improvements, increased
-throughput, and successful functional verification.
+and medium-selectivity search improvements, successful
+functional verification, and supplementary SQL-level
+evidence reported by the independent reviewer.
+
+The measured overall average latency reduction and throughput
+increase are related outcomes of the tested closed-loop
+workload and should not be generalized to all traffic patterns.
+
+The overall median P95 no-regression criterion was satisfied,
+but a reliable P95 improvement has not been established.
 
 The measured regressions and remaining limitations are
 explicitly acknowledged.

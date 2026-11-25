@@ -7,20 +7,21 @@ This directory contains Grafana k6 tests for evaluating the Qaryati backend.
 
 The tests cover:
 - Village listing, search, and details.
-- Authenticated village creation.
+- Authenticated village creation and update.
 - HTTP response times and throughput.
 - Application errors and HTTP 429 rate limiting.
 
 Run these tests only against an isolated performance-test database. Never execute the write workload against production or shared development data.
 
-Detailed measurements and investigation findings are recorded in `docs/performance-baseline.md`.
+Historical baseline measurements are recorded in `docs/performance-baseline.md`. The latest optimization results, methodology, and limitations are documented in `docs/performance-report.md`.
 
 ## 2. Test Environment
 
 - Backend: NestJS
 - Database: PostgreSQL 17
 - Dedicated database: `qaryati_performance_test`
-- Dataset: 5,000 tagged villages and 5,000 alternative names
+- Historical baseline dataset: 5,000 tagged villages and 5,000 alternative names
+- Latest optimization benchmark dataset: 50,000 villages and 50,000 alternative names
 - Load-testing tool: Grafana k6 via Docker
 - Performance test user: `k6-editor@example.test`
 
@@ -156,7 +157,7 @@ For k6 Rate metrics exported to JSON, use the `value` property.
 
 HTTP 429 responses are monitored separately and are not counted as genuine application errors.
 
-## 6. Recorded Baseline Results
+## 6. Historical Baseline Results
 
 | Metric | Read | Write |
 |---|---:|---:|
@@ -171,23 +172,36 @@ HTTP 429 responses are monitored separately and are not counted as genuine appli
 The read run used 10 virtual users for 60 seconds. The write run used 3 virtual users for 30 seconds.
 
 These are local test results, not production performance guarantees.
+These results represent the historical 5,000-village baseline. The latest 50,000-village read benchmarks are documented in Section 11 of `docs/performance-report.md`.
+
+The current authenticated write workload includes both creation and update operations. Smoke verification has been completed, but full authenticated write-load benchmarking remains pending.
+
 
 ## 7. Database Investigation
 
-The village search query uses leading-wildcard `ILIKE` matching and searches alternative names.
+The village search query uses leading-wildcard `ILIKE` matching across canonical and alternative village names.
 
 The following were investigated:
 
 - PostgreSQL execution plans and statistics.
 - JIT-related query overhead.
 - Connection-pool behavior.
-- An experimental GIN trigram index.
+- GIN trigram indexing.
+- MATERIALIZED CTE pagination and exact total counts.
+- Two-branch UNION query restructuring.
 
-The trigram index showed faster execution when explicitly forced for one selective query, but normal query planning did not demonstrate a consistent benefit.
+The earlier experimental trigram index was removed after the initial 5,000-village investigation did not demonstrate a consistent benefit.
 
-The experimental index was removed. No production migration was added for it.
+Subsequent controlled benchmarks using 50,000 villages and 50,000 alternative names demonstrated substantial selective and medium-selectivity search improvements with the two-branch UNION query in an indexed environment.
 
-The investigation and its limitations are documented in `docs/performance-baseline.md`.
+The current implementation retains the MATERIALIZED CTE and introduces three GIN trigram indexes through the additive migration `1761640000000-add-village-trigram-indexes.ts`.
+
+Both configurations in the latest HTTP benchmark used equivalent trigram indexes. Therefore, the measured HTTP improvements reflect query restructuring rather than the isolated effect of index creation.
+
+The optimization is recommended for retention, subject to final team and release review.
+
+See `docs/performance-baseline.md` for historical findings, `docs/performance-report.md` for the latest benchmark evidence, and `docs/adr/007-optimize-village-search-pagination.md` for the architectural decision and its limitations.
+
 
 ## 8. Safety and Reproducibility
 
@@ -201,7 +215,9 @@ Before every test:
 6. Never commit passwords, `.env` secrets, or generated test data.
 7. Never reset or delete non-performance data.
 
-Raw k6 JSON results are stored locally in `load-tests/results/` and ignored by Git.
+Raw k6 JSON results are stored under `load-tests/results/` and are ignored by Git by default.
+
+As an explicit exception, all ten measured summaries from the controlled 50,000-village optimization benchmark are tracked in the repository under `load-tests/results/trigram-search/` to preserve the benchmark evidence, including unfavorable results.
 
 For meaningful before/after comparisons, use equivalent datasets, environments, VUs, durations, pacing, and test scripts.
 

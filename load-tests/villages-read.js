@@ -11,6 +11,7 @@ import {
 
 const vus = Number(__ENV.VUS || 10);
 const duration = __ENV.DURATION || "1m";
+const searchTerm = "\u0642\u0631\u064A\u0629 \u0623\u062F\u0627\u0621";
 
 export const options = {
   scenarios: {
@@ -29,16 +30,10 @@ export const options = {
     http_req_duration: ["avg<500", "p(95)<1000"],
 
     // Village listing
-    "http_req_duration{endpoint:villages-list}": [
-      "avg<500",
-      "p(95)<1000",
-    ],
+    "http_req_duration{endpoint:villages-list}": ["avg<500", "p(95)<1000"],
 
     // Village search
-    "http_req_duration{endpoint:villages-search}": [
-      "avg<500",
-      "p(95)<1000",
-    ],
+    "http_req_duration{endpoint:villages-search}": ["avg<500", "p(95)<1000"],
 
     // Selective village search
     "http_req_duration{endpoint:villages-search-selective}": [
@@ -46,12 +41,15 @@ export const options = {
       "p(95)<1000",
     ],
 
-    // Village details
-    "http_req_duration{endpoint:village-detail}": [
+    // Medium village search
+    "http_req_duration{endpoint:villages-search-medium}": [
       "avg<500",
       "p(95)<1000",
     ],
-},
+
+    // Village details
+    "http_req_duration{endpoint:village-detail}": ["avg<500", "p(95)<1000"],
+  },
 };
 
 export function setup() {
@@ -93,7 +91,7 @@ export default function (data) {
   });
 
   const searchResponse = http.get(
-    `${apiBaseUrl}/villages?search=${encodeURIComponent('قرية أداء')}&page=1&limit=20`,
+    `${apiBaseUrl}/villages?search=${encodeURIComponent(searchTerm)}&page=1&limit=20`,
     requestParams(data.token, "villages-search"),
   );
   recordOutcome(searchResponse, [200]);
@@ -103,7 +101,7 @@ export default function (data) {
   });
 
   const selectiveSearchResponse = http.get(
-    `${apiBaseUrl}/villages?search=${encodeURIComponent("قرية أداء 4999")}&page=1&limit=20`,
+    `${apiBaseUrl}/villages?search=${encodeURIComponent(`${searchTerm} 4999`)}&page=1&limit=20`,
     requestParams(data.token, "villages-search-selective"),
   );
 
@@ -113,6 +111,23 @@ export default function (data) {
     "selective search succeeded or was rate limited": (res) =>
       res.status === 200 || res.status === 429,
     "selective search returned paginated results": (res) =>
+      res.status === 429 ||
+      (res.status === 200 &&
+        Array.isArray(res.json("items")) &&
+        res.json("total") > 0),
+  });
+
+  const mediumSearchResponse = http.get(
+    `${apiBaseUrl}/villages?search=${encodeURIComponent(`${searchTerm} 49`)}&page=1&limit=20`,
+    requestParams(data.token, "villages-search-medium"),
+  );
+
+  recordOutcome(mediumSearchResponse, [200]);
+
+  check(mediumSearchResponse, {
+    "medium search succeeded or was rate limited": (res) =>
+      res.status === 200 || res.status === 429,
+    "medium search returned paginated results": (res) =>
       res.status === 429 ||
       (res.status === 200 &&
         Array.isArray(res.json("items")) &&

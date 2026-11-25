@@ -106,8 +106,8 @@ export class VillagesService {
   }
   /**
    * Search villages, filter by governorate and return a paginated list.
-   * Alternative names are matched using EXISTS so villages are never
-   * duplicated when several alternative names match the search.
+   * Search uses UNION to combine canonical and alternative name matches
+   * without duplicate villages, supported by PostgreSQL trigram indexes.
    */
   async findAll(query: VillageQueryDto): Promise<PaginatedVillages> {
     const page = query.page ?? 1;
@@ -115,8 +115,8 @@ export class VillagesService {
     const sortBy = query.sortBy ?? VillageSortBy.NameAr;
     const sortOrder = query.sortOrder ?? 'ASC';
 
-    // Search is the measured optimization candidate. Keep the established
-    // TypeORM path for unfiltered listings to avoid changing unrelated behavior.
+    // Use the optimized SQL path for search and preserve
+    // the established TypeORM path for listings without search.
     if (query.search) {
       return this.findAllSearchOptimized(query, page, limit, sortBy, sortOrder);
     }
@@ -198,14 +198,20 @@ export class VillagesService {
                 v.governorate_id, v.latitude, v.longitude,
                 v.location_description, v.created_at, v.updated_at
          FROM villages v
-         WHERE (
-           v.name_ar ILIKE $1 ESCAPE '\\'
-           OR v.name_en ILIKE $1 ESCAPE '\\'
-           OR EXISTS (
-             SELECT 1 FROM village_alternative_names a
-             WHERE a.village_id = v.id AND a.name ILIKE $1 ESCAPE '\\'
-           )
-         ) ${governorateFilter}
+        WHERE (
+          v.name_ar ILIKE $1 ESCAPE '\\'
+          OR v.name_en ILIKE $1 ESCAPE '\\'
+        ) ${governorateFilter}
+
+        UNION
+
+        SELECT v.id, v.name_ar, v.name_en, v.name_origin,
+              v.governorate_id, v.latitude, v.longitude,
+              v.location_description, v.created_at, v.updated_at
+        FROM village_alternative_names a
+        JOIN villages v ON v.id = a.village_id
+        WHERE a.name ILIKE $1 ESCAPE '\\'
+        ${governorateFilter}
        ), totals AS (SELECT COUNT(*) AS total_count FROM matched)
        SELECT totals.total_count, page_rows.*
        FROM totals

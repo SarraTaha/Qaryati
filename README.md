@@ -181,7 +181,17 @@ Qaryati uses Grafana k6 to evaluate read-heavy and authenticated write workloads
 
 The performance investigation covered HTTP rate limiting, PostgreSQL execution plans, JIT compilation, indexing strategies, connection-pool behavior, and village search pagination.
 
-An experimental optimization uses a materialized CTE to reuse search results for pagination and total-count calculation. Three alternating Before/After k6 runs per implementation were completed. The experimental optimization reduced median average search latency but increased median search P95 latency, so a consistent performance improvement has not been established. See the performance report and ADR 007 for the full results and limitations.
+The current village-search optimization combines a two-branch UNION query with PostgreSQL pg_trgm GIN indexes introduced through an additive TypeORM migration. The MATERIALIZED CTE is retained to support pagination and exact total-count calculation.
+
+A controlled benchmark using 50,000 villages and 50,000 alternative names included five baseline and five optimized k6 runs. Median average latency decreased by 80.6% for selective search, 80.7% for medium-selectivity search, and 47.9% overall under the tested workload.
+
+Both HTTP benchmark configurations used equivalent trigram indexes. The measured improvements therefore reflect query restructuring in an indexed environment rather than the isolated effect of index creation.
+
+All ten benchmark runs passed their configured thresholds without recorded HTTP failures, genuine application errors, or HTTP 429 responses. The overall median P95 no-regression criterion was satisfied, although overlapping run ranges do not establish a reliable P95 improvement.
+
+Listing and detail latency regressions, runtime variability, and unmeasured index maintenance costs remain documented limitations. The optimization is recommended for retention, subject to final team and release review.
+
+All ten benchmark summaries are retained under `load-tests/results/trigram-search/`. See the performance report and ADR 007 for the full methodology, results, and limitations.
 
 Performance documentation:
 
@@ -252,4 +262,6 @@ perf: add village search index
 
 The project includes the full-stack foundation, PostgreSQL migrations, authentication and role-based authorization, village-domain modules, external geocoding integration, verification workflows, and automated testing.
 
-Performance baselines, configurable rate limiting, and an experimental village-search optimization (ADR 007) have been implemented, verified, and documented for final release.
+Performance baselines, configurable rate limiting, and the two-branch UNION village-search optimization with an additive pg_trgm GIN index migration (ADR 007) have been implemented, benchmarked, and functionally verified.
+
+Full authenticated write-load testing, repository-level release verification, and final team acceptance remain pending.

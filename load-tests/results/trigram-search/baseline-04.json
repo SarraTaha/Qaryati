@@ -1,0 +1,394 @@
+{
+    "metrics": {
+        "http_req_connecting": {
+            "min": 0,
+            "med": 0,
+            "max": 5.161927,
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.005121475802236855
+        },
+        "vus_max": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "http_req_tls_handshaking": {
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0
+        },
+        "genuine_error_rate": {
+            "passes": 0,
+            "fails": 9565,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_duration{endpoint:villages-list}": {
+            "p(95)": 30.581777399999996,
+            "avg": 21.091723373235762,
+            "min": 11.911836,
+            "med": 19.124284,
+            "max": 167.927167,
+            "p(90)": 26.4236674,
+            "thresholds": {
+                "avg<500": false,
+                "p(95)<1000": false
+            }
+        },
+        "http_req_duration{endpoint:village-detail}": {
+            "avg": 12.136847187663344,
+            "min": 7.877593,
+            "med": 11.284999,
+            "max": 42.781977,
+            "p(90)": 15.645724399999999,
+            "p(95)": 18.1004588,
+            "thresholds": {
+                "avg<500": false,
+                "p(95)<1000": false
+            }
+        },
+        "http_req_blocked": {
+            "avg": 0.014631506323821562,
+            "min": 0.002165,
+            "med": 0.007609,
+            "max": 7.321259,
+            "p(90)": 0.011231199999999997,
+            "p(95)": 0.01317859999999998
+        },
+        "http_req_sending": {
+            "p(95)": 0.07897929999999995,
+            "avg": 0.03436919797219607,
+            "min": 0.006309,
+            "med": 0.023806,
+            "max": 0.867404,
+            "p(90)": 0.0680996
+        },
+        "checks": {
+            "fails": 0,
+            "passes": 17219,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "rate_limit_rate": {
+            "passes": 0,
+            "fails": 9565,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_waiting": {
+            "min": 7.745404,
+            "med": 113.598966,
+            "max": 266.224204,
+            "p(90)": 146.7024568,
+            "p(95)": 154.5854891,
+            "avg": 84.85519213577948
+        },
+        "data_received": {
+            "count": 47320089,
+            "rate": 391843.51980529877
+        },
+        "http_req_duration{endpoint:villages-search-medium}": {
+            "max": 245.476141,
+            "p(90)": 140.4007746,
+            "p(95)": 149.07276179999997,
+            "avg": 123.1718306549922,
+            "min": 71.433714,
+            "med": 124.175937,
+            "thresholds": {
+                "avg<500": false,
+                "p(95)<1000": false
+            }
+        },
+        "http_req_duration{endpoint:villages-search}": {
+            "min": 79.392339,
+            "med": 143.134284,
+            "max": 261.662717,
+            "p(90)": 161.7053474,
+            "p(95)": 174.4901716,
+            "avg": 142.06329574803968,
+            "thresholds": {
+                "avg<500": false,
+                "p(95)<1000": false
+            }
+        },
+        "vus": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "http_req_duration{endpoint:villages-search-selective}": {
+            "avg": 127.22378150182941,
+            "min": 72.067541,
+            "med": 128.017554,
+            "max": 254.655432,
+            "p(90)": 143.5808118,
+            "p(95)": 153.2236608,
+            "thresholds": {
+                "avg<500": false,
+                "p(95)<1000": false
+            }
+        },
+        "http_req_duration{expected_response:true}": {
+            "p(90)": 146.9952832,
+            "p(95)": 155.08938909999998,
+            "avg": 85.15260978237713,
+            "min": 7.877593,
+            "med": 113.847211,
+            "max": 266.538176
+        },
+        "data_sent": {
+            "count": 4023297,
+            "rate": 33315.720469209155
+        },
+        "iterations": {
+            "count": 1913,
+            "rate": 15.840981478025887
+        },
+        "http_req_duration": {
+            "avg": 85.15260978237713,
+            "min": 7.877593,
+            "med": 113.847211,
+            "max": 266.538176,
+            "p(90)": 146.9952832,
+            "p(95)": 155.08938909999998,
+            "thresholds": {
+                "avg<500": false,
+                "p(95)<1000": false
+            }
+        },
+        "http_reqs": {
+            "count": 9567,
+            "rate": 79.22146879261561
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 9567,
+            "value": 0
+        },
+        "http_req_receiving": {
+            "avg": 0.2630484486254829,
+            "min": 0.033454,
+            "med": 0.185563,
+            "max": 35.60537,
+            "p(90)": 0.4188349999999998,
+            "p(95)": 0.7614171999999975
+        },
+        "iteration_duration": {
+            "avg": 628.4225361071623,
+            "min": 514.282319,
+            "med": 625.304623,
+            "max": 1035.925266,
+            "p(90)": 677.7631948000001,
+            "p(95)": 698.7745598
+        }
+    },
+    "setup_data": {
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJrNi1lZGl0b3JAZXhhbXBsZS50ZXN0Iiwicm9sZXMiOlsiRURJVE9SIl0sImlhdCI6MTc5NTUyODI5MywiZXhwIjoxNzk1NTI5MTkzfQ.Zc-AdcTGbwbObG0C90NXbqKS8f5Yd6ef-F0c5JN6pOc",
+        "villageIds": [
+            "10166",
+            "10167",
+            "10168",
+            "10169",
+            "10170",
+            "10171",
+            "10172",
+            "10173",
+            "10174",
+            "10175",
+            "10176",
+            "10177",
+            "10178",
+            "10179",
+            "10180",
+            "10181",
+            "10182",
+            "10183",
+            "10184",
+            "10185",
+            "10186",
+            "10187",
+            "10188",
+            "10189",
+            "10190",
+            "10191",
+            "10192",
+            "10193",
+            "10194",
+            "10195",
+            "10196",
+            "10197",
+            "10198",
+            "10199",
+            "10200",
+            "10201",
+            "10202",
+            "10203",
+            "10204",
+            "10205",
+            "10206",
+            "10207",
+            "10208",
+            "10209",
+            "10210",
+            "10211",
+            "10212",
+            "10213",
+            "10214",
+            "10215",
+            "10216",
+            "10217",
+            "10218",
+            "10219",
+            "10220",
+            "10221",
+            "10222",
+            "10223",
+            "10224",
+            "10225",
+            "10226",
+            "10227",
+            "10228",
+            "10229",
+            "10230",
+            "10231",
+            "10232",
+            "10233",
+            "10234",
+            "10235",
+            "10236",
+            "10237",
+            "10238",
+            "10239",
+            "10240",
+            "10241",
+            "10242",
+            "10243",
+            "10244",
+            "10245",
+            "10246",
+            "10247",
+            "10248",
+            "10249",
+            "10250",
+            "10251",
+            "10252",
+            "10253",
+            "10254",
+            "10255",
+            "10256",
+            "10257",
+            "10258",
+            "10259",
+            "10260",
+            "10261",
+            "10262",
+            "10263",
+            "10264",
+            "10265"
+        ]
+    },
+    "root_group": {
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "setup": {
+                "groups": {},
+                "checks": {
+                        "performance user login succeeded": {
+                            "fails": 0,
+                            "name": "performance user login succeeded",
+                            "path": "::setup::performance user login succeeded",
+                            "id": "7c0962e67396f08090fa770345160cbd",
+                            "passes": 1
+                        },
+                        "login returned an access token": {
+                            "name": "login returned an access token",
+                            "path": "::setup::login returned an access token",
+                            "id": "3704a7b8daa107153eb73927c7522faf",
+                            "passes": 1,
+                            "fails": 0
+                        }
+                    },
+                "name": "setup",
+                "path": "::setup",
+                "id": "5c0f8025f7e0b6654089e5b00e950f1a"
+            }
+        },
+        "checks": {
+            "list returned data or an expected 429": {
+                "fails": 0,
+                "name": "list returned data or an expected 429",
+                "path": "::list returned data or an expected 429",
+                "id": "195d47d28bdd3fe8364ecc391b0b1b87",
+                "passes": 1913
+            },
+            "list has paginated shape": {
+                "fails": 0,
+                "name": "list has paginated shape",
+                "path": "::list has paginated shape",
+                "id": "c9769b4192280cc3f8c3d73a474be482",
+                "passes": 1913
+            },
+            "search succeeded or was rate limited": {
+                "name": "search succeeded or was rate limited",
+                "path": "::search succeeded or was rate limited",
+                "id": "7b8189f9e47ff140a7f537232045b17d",
+                "passes": 1913,
+                "fails": 0
+            },
+            "selective search succeeded or was rate limited": {
+                "fails": 0,
+                "name": "selective search succeeded or was rate limited",
+                "path": "::selective search succeeded or was rate limited",
+                "id": "1a0b8648c6a1b75a61b99c3b1b35f343",
+                "passes": 1913
+            },
+            "selective search returned paginated results": {
+                "name": "selective search returned paginated results",
+                "path": "::selective search returned paginated results",
+                "id": "9352f3ebf73a7ccd9cf43b5f5d892e2c",
+                "passes": 1913,
+                "fails": 0
+            },
+            "medium search succeeded or was rate limited": {
+                "passes": 1913,
+                "fails": 0,
+                "name": "medium search succeeded or was rate limited",
+                "path": "::medium search succeeded or was rate limited",
+                "id": "9f951af31df28f98b3b34ad6e4c9e7f5"
+            },
+            "medium search returned paginated results": {
+                "id": "167bd192048a70fbcda7768ccb98dad5",
+                "passes": 1913,
+                "fails": 0,
+                "name": "medium search returned paginated results",
+                "path": "::medium search returned paginated results"
+            },
+            "detail succeeded or was rate limited": {
+                "name": "detail succeeded or was rate limited",
+                "path": "::detail succeeded or was rate limited",
+                "id": "985574027ec5c576a1ab6e3e79da7af7",
+                "passes": 1913,
+                "fails": 0
+            },
+            "detail ID matches request": {
+                "name": "detail ID matches request",
+                "path": "::detail ID matches request",
+                "id": "bdd0d1561b3b96ac808901da8b5bb2ea",
+                "passes": 1913,
+                "fails": 0
+            }
+        },
+        "name": ""
+    }
+}

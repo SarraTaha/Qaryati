@@ -191,10 +191,35 @@ A sequence of 110 requests to the backend health endpoint produced:
 
 After waiting 65 seconds, the health endpoint returned HTTP 200 again, confirming recovery after the rate-limit window.
 
+### Docker Functional Verification
+
+Additional functional verification was completed on November 25, 2026, using the isolated `qaryati-release-check` Docker Compose project with PostgreSQL 17.11 and the backend exposed on port 3002.
+
+Three temporary test accounts were registered through the authentication API. The initial ADMIN role was provisioned directly in the isolated test database because no existing administrator account was available. The EDITOR role was subsequently assigned through the official role-management API.
+
+| Functional check | Expected | Actual | Result |
+|---|---|---|---|
+| Registration (three accounts) | HTTP 201 | HTTP 201 | PASS |
+| Login (three accounts) | HTTP 200 | HTTP 200 | PASS |
+| ADMIN role recognition | ADMIN present | ADMIN present | PASS |
+| ADMIN assigns EDITOR role | HTTP 200 | HTTP 200 | PASS |
+| ADMIN lists users | HTTP 200 | HTTP 200 | PASS |
+| EDITOR lists users | HTTP 403 | HTTP 403 | PASS |
+| VIEWER lists users | HTTP 403 | HTTP 403 | PASS |
+| ADMIN creates village | HTTP 201 | HTTP 201 | PASS |
+| EDITOR creates village | HTTP 201 | HTTP 201 | PASS |
+| VIEWER creates village | HTTP 403 | HTTP 403 | PASS |
+| Arabic village search (VIEWER) | HTTP 200, 2 matches | HTTP 200, 2 matches | PASS |
+| English village search (VIEWER) | HTTP 200, 2 matches | HTTP 200, 2 matches | PASS |
+
+Both Arabic and English searches returned the same two test villages using the paginated search endpoint. UTF-8 encoding was explicitly used when submitting Arabic village names.
+
+All executed functional checks passed. Test accounts and village records were created only in the isolated release-verification database. No credentials, secrets, or access tokens are included in this documentation.
+
 ### Verification Scope
 
-The deployment verification confirms successful local container startup, automatic migration execution, database connectivity, frontend HTTP availability, and rate-limit enforcement.
+The deployment verification confirms successful local container startup, automatic migration execution, database connectivity, frontend HTTP availability, rate-limit enforcement, authentication, tested role-based access controls, village creation authorization, and Arabic and English paginated village search.
 
-It does not establish complete frontend functionality, production capacity, or production security readiness.
+It does not establish complete frontend functionality, exhaustive API authorization coverage, production capacity, or production security readiness. Village update authorization and alternative-name search were not exercised in this Docker functional verification. Formal team acceptance remains pending.
 
 Additional benchmark results and limitations are documented in Sections 11.15 and 11.16 of the [Performance Optimization Report](performance-report.md).

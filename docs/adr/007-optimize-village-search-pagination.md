@@ -3,7 +3,7 @@
 
 - **Status:** Proposed for acceptance — performance and functional verification completed
 - **Date:** 2026-10-31
-- **Last updated:** 2026-11-24
+- **Last updated:** 2026-11-25
 - **Decision owners:** Student Four, subject to team review
 
 ## Context
@@ -245,9 +245,9 @@ The measurements are supplementary SQL-level evidence reported
 through an AI-assisted review, not a replacement for the project's
 locally executed PostgreSQL 17 HTTP benchmarks.
 
-Raw execution plans are not retained in the repository,
-and the project team has not independently reproduced
-these additional measurements.
+Raw execution plans from the original AI-assisted PostgreSQL 16 investigation are not retained in the repository. Those exact measurements have not been independently reproduced.
+
+However, the project team subsequently completed an independent local PostgreSQL 17 SQL execution-plan investigation on November 25, 2026, with raw execution plans and CSV summaries retained in the repository.
 
 The primary evidence supporting this decision remains the
 controlled HTTP benchmarks, locally executed functional tests,
@@ -256,6 +256,44 @@ and migration verification.
 See Section 11.13 of `docs/performance-report.md` for
 the review environment, evidence provenance and limitations.
 
+### Independent Local SQL Execution-Plan Verification — November 25, 2026
+
+An independent SQL-level investigation was completed using PostgreSQL 17.11 and an isolated database named `qaryati_sql_plan_test`, containing 50,000 villages and 50,000 alternative names.
+
+The investigation compared the baseline OR/EXISTS query and the optimized two-branch UNION query, both with and without trigram indexes.
+
+Each configuration was evaluated using selective, medium-selectivity, and broad search terms, with five measured executions per scenario, producing 60 execution plans.
+
+| Query and index configuration | Selective | Medium | Broad |
+|---|---:|---:|---:|
+| Baseline without trigram indexes | 412.588 ms | 194.852 ms | 175.481 ms |
+| Baseline with trigram indexes | 153.828 ms | 133.116 ms | 193.812 ms |
+| Two-branch UNION without trigram indexes | 303.537 ms | 193.851 ms | 226.016 ms |
+| Two-branch UNION with trigram indexes | 122.242 ms | 99.887 ms | 146.749 ms |
+
+Compared with the indexed baseline, the indexed UNION implementation reduced median execution time by approximately:
+
+- 20.5% for selective searches.
+- 25.0% for medium-selectivity searches.
+- 24.3% for broad searches.
+
+The indexed UNION implementation achieved the lowest median execution time across all three tested scenarios.
+
+Representative selective execution plans showed sequential scans on the villages table and bitmap index scans using the alternative-name trigram index. Therefore, the results do not establish that every trigram index was used by every query.
+
+The independent local results support retention of the selected implementation but do not reproduce the exact execution times reported by the earlier PostgreSQL 16 AI-assisted investigation.
+
+All three trigram indexes were restored and verified after testing. The original performance database was preserved.
+
+Evidence:
+
+- `load-tests/sql/benchmark-plans.ps1`
+- `load-tests/results/sql-plans/`
+- `load-tests/results/sql-plans/execution-times.csv`
+- `load-tests/results/sql-plans/summary.csv`
+- Section 11.15 of `docs/performance-report.md`
+
+These measurements remain limited to the tested synthetic dataset and local environment.
 
 ## Database Migration
 
@@ -392,16 +430,18 @@ median-based performance acceptance criteria.
 
 ### Outstanding Issues
 
-Required release verification:
+Completed release verification:
 
-- Complete full authenticated write-load verification
-  and document the observed write bottlenecks.
-- Complete broader repository-level release verification.
-- Confirm full TypeScript checking in the final release
-  environment. The AI-assisted repository review (Claude)
-  reported zero TypeScript errors, including test files,
-  in its separate sandbox environment. Final verification
-  by the project team remains required.
+- Authenticated write-load verification using 3 and 10 virtual users.
+- Independent local SQL execution-plan verification with 60 measured executions.
+- Clean Docker deployment and successful application of all 15 migrations.
+- Backend and frontend build and lint verification.
+- Full backend TypeScript checking without reported errors.
+- All 247 unit tests and 200 E2E tests passed.
+- Docker-based functional smoke tests covering authentication, role-based authorization, village creation, and Arabic and English village search completed successfully. Results and verification scope are documented in the [Deployment and Operations Guide](../deployment.md).
+
+Remaining acceptance requirements:
+
 - Obtain team review and final acceptance.
 
 Optional future investigations:
@@ -426,9 +466,9 @@ controlled HTTP benchmarks demonstrating substantial selective
 and medium-selectivity search improvements, successful functional
 verification, and migration verification.
 
-Supplementary SQL-level findings reported through the AI-assisted
-review (Claude) provide additional supporting evidence, subject
-to the documented provenance and reproducibility limitations.
+The independent local PostgreSQL 17 SQL execution-plan investigation provides additional supporting evidence for retaining the indexed UNION implementation.
+
+The earlier AI-assisted PostgreSQL 16 findings remain supplementary historical evidence, subject to their documented provenance and reproducibility limitations.
 
 The measured overall average latency reduction and throughput
 increase are related outcomes of the tested closed-loop

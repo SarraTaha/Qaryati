@@ -54,6 +54,8 @@ Qaryati/
 
 See [Architecture](docs/architecture.md), [Requirements](docs/requirements.md), and [Git Workflow](docs/git-workflow.md).
 
+See [Security](docs/security.md) for the implemented controls and known limitations.
+
 ## Local development
 
 ### Prerequisites

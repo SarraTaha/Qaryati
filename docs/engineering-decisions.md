@@ -121,24 +121,49 @@ validation exist, especially under concurrent requests.
 
 ## Testing
 
-The backend uses Jest for unit tests and database-backed
-Supertest/Jest E2E tests.
+Jest and ts-jest discover unit specs under backend/src using
+[package.json](../backend/package.json). Service specs isolate dependencies
+with mocked repositories, transaction managers and provider adapters.
+[E2E Jest configuration](../backend/test/jest-e2e.json) discovers Supertest
+suites exercising Nest routes and real PostgreSQL persistence.
 
-The Sources E2E suite has passed 13 tests covering CRUD, access
-control, invalid identifiers, pagination, search, sorting, validation,
-and linked-source deletion protection.
+Set DATABASE_NAME to qaryati_audit_test locally with an isolated PostgreSQL
+instance and matching connection settings. Apply migrations before E2E.
+Run suites serially against the shared test database. Suites create fixtures
+and remove their own records where teardown is implemented.
 
-Earlier development checks also passed TypeScript compilation,
-backend build, and the existing unit and E2E suites.
+[Auth](../backend/test/auth.e2e-spec.ts) covers account and token behavior.
+[Village tests](../backend/test/villages.e2e-spec.ts) cover authorization,
+validation, errors, search and pagination. Review search parity using matching
+rows, counts, ordering and page boundaries. [Domain audit tests](../backend/test/domain-audit.e2e-spec.ts)
+and [conflict tests](../backend/test/population-conflicts.e2e-spec.ts) check
+persisted audit records and transaction behavior.
 
-A final full regression run is required after all changes are
-complete; earlier passing results do not replace that final check.
+From the repository root in PowerShell:
 
-Database migration testing uses the isolated
-`qaryati_audit_test` database.
+```powershell
+pnpm --dir backend exec jest --runInBand
+pnpm --dir backend migration:run
+pnpm --dir backend test:e2e --runInBand
+pnpm --dir backend build
+pnpm --dir backend exec tsc --noEmit
+pnpm --dir backend lint
+k6 run load-tests/villages-read.js
+```
 
-Migrations must not be applied to the original application database
-without an explicit team decision.
+Configure the isolated API, fixtures and workload variables in the
+[k6 runbook](../load-tests/README.md) before running k6.
+[GitHub Actions](../.github/workflows/ci.yml) provisions PostgreSQL 17 and
+runs lint, unit tests, migrations, E2E and builds for develop/main pushes and
+pull requests. The workflow does not run k6. Historical benchmark results and
+their provenance are in the [performance report](performance-report.md).
+
+Local verification on 2026-11-25 from develop at `17f0abd` recorded 247
+passing unit tests in 28 suites and 200 passing E2E tests in 12 suites
+with `--runInBand`. The initial parallel E2E run had one failure
+in a global village-count assertion while other suites were writing fixtures.
+Use the serial invocation above for local verification. CI's current E2E
+invocation does not explicitly enable serial execution.
 
 ## Logging Boundaries
 

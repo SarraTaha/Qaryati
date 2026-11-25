@@ -1,0 +1,366 @@
+{
+  "schema_version": 1,
+  "run": {
+    "run_id": "write-10vus-20261125-001",
+    "vus": 10,
+    "duration": "60s",
+    "sleep_seconds": 0.5,
+    "graceful_stop": "10s",
+    "governorate_id": "1",
+    "workload": "authenticated-village-create-update"
+  },
+  "metrics": {
+    "http_reqs": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 2115,
+        "rate": 34.82194398219658
+      }
+    },
+    "http_req_failed": {
+      "thresholds": {
+        "rate==0": {
+          "ok": true
+        }
+      },
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 2115
+      }
+    },
+    "http_req_tls_handshaking": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 0,
+        "med": 0,
+        "max": 0,
+        "p(90)": 0,
+        "p(95)": 0,
+        "avg": 0
+      }
+    },
+    "successful_updates": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 1057,
+        "rate": 17.402739853041034
+      },
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration": {
+      "values": {
+        "p(95)": 65.73993039999999,
+        "avg": 34.06386726146567,
+        "min": 12.188318,
+        "med": 29.312322,
+        "max": 313.132061,
+        "p(90)": 51.36055100000002
+      },
+      "thresholds": {
+        "avg<750": {
+          "ok": true
+        },
+        "p(95)<1500": {
+          "ok": true
+        }
+      },
+      "type": "trend",
+      "contains": "time"
+    },
+    "vus_max": {
+      "values": {
+        "value": 10,
+        "min": 10,
+        "max": 10
+      },
+      "type": "gauge",
+      "contains": "default"
+    },
+    "iterations": {
+      "type": "counter",
+      "contains": "default",
+      "values": {
+        "count": 1057,
+        "rate": 17.402739853041034
+      }
+    },
+    "http_req_blocked": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "min": 0.004688,
+        "med": 0.010583,
+        "max": 10.018516,
+        "p(90)": 0.01651,
+        "p(95)": 0.023261599999999973,
+        "avg": 0.02871133380614657
+      }
+    },
+    "http_req_connecting": {
+      "contains": "time",
+      "values": {
+        "med": 0,
+        "max": 2.832451,
+        "p(90)": 0,
+        "p(95)": 0,
+        "avg": 0.010395739479905438,
+        "min": 0
+      },
+      "type": "trend"
+    },
+    "data_received": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 1852746,
+        "rate": 30504.12171406089
+      }
+    },
+    "rate_limit_rate": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 2114
+      },
+      "thresholds": {
+        "rate==0": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_duration{endpoint:villages-update}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 165.374429,
+        "p(90)": 52.4239622,
+        "p(95)": 66.4564799999999,
+        "avg": 33.54955926300852,
+        "min": 12.188318,
+        "med": 28.837696
+      },
+      "thresholds": {
+        "avg<750": {
+          "ok": true
+        },
+        "p(95)<1500": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_receiving": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 1.665741,
+        "p(90)": 0.350362,
+        "p(95)": 0.4188156999999999,
+        "avg": 0.2354458647754133,
+        "min": 0.047653,
+        "med": 0.213545
+      }
+    },
+    "successful_creates": {
+      "contains": "default",
+      "values": {
+        "count": 1057,
+        "rate": 17.402739853041034
+      },
+      "thresholds": {
+        "count>0": {
+          "ok": true
+        }
+      },
+      "type": "counter"
+    },
+    "http_req_waiting": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 33.74729303924342,
+        "min": 11.789149,
+        "med": 28.958479,
+        "max": 311.972518,
+        "p(90)": 51.04253680000001,
+        "p(95)": 65.3801137
+      }
+    },
+    "http_req_duration{endpoint:villages-create}": {
+      "thresholds": {
+        "avg<750": {
+          "ok": true
+        },
+        "p(95)<1500": {
+          "ok": true
+        }
+      },
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 34.37203903405867,
+        "min": 12.408198,
+        "med": 29.685538,
+        "max": 313.132061,
+        "p(90)": 49.780340599999995,
+        "p(95)": 64.3158984
+      }
+    },
+    "genuine_error_rate": {
+      "type": "rate",
+      "contains": "default",
+      "values": {
+        "rate": 0,
+        "passes": 0,
+        "fails": 2114
+      },
+      "thresholds": {
+        "rate==0": {
+          "ok": true
+        }
+      }
+    },
+    "http_req_sending": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "max": 0.920303,
+        "p(90)": 0.1314062,
+        "p(95)": 0.1663403,
+        "avg": 0.08112835744680846,
+        "min": 0.016993,
+        "med": 0.07684
+      }
+    },
+    "iteration_duration": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "avg": 570.0512994049187,
+        "min": 528.477299,
+        "med": 562.529508,
+        "max": 945.798474,
+        "p(90)": 598.677746,
+        "p(95)": 622.3760067999999
+      }
+    },
+    "http_req_duration{expected_response:true}": {
+      "type": "trend",
+      "contains": "time",
+      "values": {
+        "p(90)": 51.36055100000002,
+        "p(95)": 65.73993039999999,
+        "avg": 34.06386726146567,
+        "min": 12.188318,
+        "med": 29.312322,
+        "max": 313.132061
+      }
+    },
+    "data_sent": {
+      "type": "counter",
+      "contains": "data",
+      "values": {
+        "count": 1115509,
+        "rate": 18366.048184225117
+      }
+    },
+    "vus": {
+      "contains": "default",
+      "values": {
+        "max": 10,
+        "value": 10,
+        "min": 10
+      },
+      "type": "gauge"
+    },
+    "checks": {
+      "contains": "default",
+      "values": {
+        "rate": 1,
+        "passes": 4230,
+        "fails": 0
+      },
+      "thresholds": {
+        "rate==1": {
+          "ok": true
+        }
+      },
+      "type": "rate"
+    }
+  },
+  "root_group": {
+    "name": "",
+    "path": "",
+    "id": "d41d8cd98f00b204e9800998ecf8427e",
+    "groups": [
+      {
+        "name": "setup",
+        "path": "::setup",
+        "id": "5c0f8025f7e0b6654089e5b00e950f1a",
+        "groups": [],
+        "checks": [
+          {
+            "name": "performance user login succeeded",
+            "path": "::setup::performance user login succeeded",
+            "id": "7c0962e67396f08090fa770345160cbd",
+            "passes": 1,
+            "fails": 0
+          },
+          {
+            "name": "login returned an access token",
+            "path": "::setup::login returned an access token",
+            "id": "3704a7b8daa107153eb73927c7522faf",
+            "passes": 1,
+            "fails": 0
+          }
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "id": "40a94dcdcc272377682d9b27e960e1fa",
+        "passes": 1057,
+        "fails": 0,
+        "name": "create returned HTTP 201",
+        "path": "::create returned HTTP 201"
+      },
+      {
+        "name": "created village has valid ID and expected data",
+        "path": "::created village has valid ID and expected data",
+        "id": "65ad3a0a758be95bb6809cf9e4748d0d",
+        "passes": 1057,
+        "fails": 0
+      },
+      {
+        "passes": 1057,
+        "fails": 0,
+        "name": "update returned HTTP 200",
+        "path": "::update returned HTTP 200",
+        "id": "3dd4c2c128049c6956bd3b46cb780927"
+      },
+      {
+        "passes": 1057,
+        "fails": 0,
+        "name": "updated village has expected ID and data",
+        "path": "::updated village has expected ID and data",
+        "id": "62d9539c187883c1ea09782cdb2d7a21"
+      }
+    ]
+  },
+  "state": {
+    "isStdOutTTY": false,
+    "isStdErrTTY": false,
+    "testRunDurationMs": 60737.562529
+  }
+}

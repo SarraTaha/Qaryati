@@ -1,8 +1,9 @@
 # Qaryati — Performance Optimization Report
-> **Report update — November 24, 2026:** Sections 1–10 preserve the
+> **Report update — November 25, 2026:** Sections 1–10 preserve the
 > historical performance investigation using the original 5,000-village
-> dataset. Section 11 presents the latest controlled comparison using
-> 50,000 villages and supersedes the earlier optimization conclusion.
+> dataset. Section 11 presents the controlled trigram-search comparison
+> using 50,000 villages. Section 11.14 adds the subsequently completed
+> authenticated write-load benchmarks; earlier evidence is preserved.
 
 
 
@@ -476,8 +477,9 @@ indexes are structurally equivalent.
 - The benchmark uses a synthetic dataset, one local environment
   and a single concurrency level.
 
-- Full authenticated write-load verification and broader release
-  verification remain pending.
+- At the time of this experiment, authenticated write-load verification
+  was pending. It has since been completed as documented in Section 11.14.
+  Broader release verification remains pending.
 
 - These results do not constitute production-level performance
   guarantees or statistical proof of improvement under every
@@ -596,8 +598,10 @@ interaction between query structure and index usage.
 - The experiments used PostgreSQL 16 rather than the project's
   PostgreSQL 17 benchmark environment.
 - Raw EXPLAIN ANALYZE output is not retained in the repository.
-- The project team has not independently reproduced these SQL
-  measurements.
+- The original PostgreSQL 16 measurements were not independently
+  reproduced at the time of the AI-assisted review. A separate
+  local PostgreSQL 17 investigation was subsequently completed,
+  as documented in Section 11.15.
 - The reported SQL timings do not establish equivalent HTTP-level
   improvements or isolate index benefits at the HTTP level.
 - These findings supplement, rather than replace, the project's
@@ -607,3 +611,286 @@ The primary evidence supporting the optimization decision remains
 the ten retained k6 benchmark summaries, the locally executed
 village E2E tests, and the migration and index verification
 documented in Sections 11.5–11.11.
+
+
+### 11.14 Authenticated Village Write-Load Benchmark — November 25, 2026
+
+#### Objective and Environment
+
+Authenticated create-and-update workloads were executed to evaluate village
+write behavior under two controlled concurrency levels. The tests used the
+isolated PostgreSQL 17 performance database `qaryati_performance_test`, with
+50,000 baseline villages and 50,000 village alternative names.
+
+The workload used the authenticated performance EDITOR account and performed
+one village creation followed by one update for each successful iteration.
+Each created village carried a unique `K6_PERF_WRITE:<RUN_ID>` marker. The
+test account and isolated performance environment were used; these results
+are not production measurements.
+
+#### Methodology and Configuration
+
+Both official runs used a 60-second `constant-vus` scenario, a 0.5-second
+sleep between iterations, and a 10-second graceful-stop period.
+
+| Scenario | RUN_ID | Virtual users | Duration | Sleep |
+|---|---|---:|---:|---:|
+| Standard | `write-3vus-20261125-001` | 3 | 60s | 0.5s |
+| Higher concurrency | `write-10vus-20261125-001` | 10 | 60s | 0.5s |
+
+The script requires an explicit `RUN_ID`, validates its allowed characters
+and length, and includes the run identifier, VU ID, and scenario iteration
+in generated village names. Create and update requests are measured
+separately using the `villages-create` and `villages-update` endpoint tags.
+
+The configured acceptance thresholds were:
+
+| Metric | Threshold |
+|---|---|
+| Overall HTTP request average | < 750 ms |
+| Overall HTTP request P95 | < 1,500 ms |
+| Village-create average | < 750 ms |
+| Village-create P95 | < 1,500 ms |
+| Village-update average | < 750 ms |
+| Village-update P95 | < 1,500 ms |
+| HTTP request failure rate | 0 |
+| Genuine application error rate | 0 |
+| HTTP 429 rate | 0 |
+| Check success rate | 1 |
+| Successful creates | Count > 0 |
+| Successful updates | Count > 0 |
+
+#### Benchmark Results
+
+| Metric | 3 VUs | 10 VUs |
+|---|---:|---:|
+| Successful creates | 321 | 1,057 |
+| Successful updates | 321 | 1,057 |
+| HTTP requests reported by k6 | 643 | 2,115 |
+| HTTP request rate reported by k6 | 10.58 req/s | 34.82 req/s |
+| Completed iterations | 321 | 1,057 |
+| Iteration rate | 5.28 iter/s | 17.40 iter/s |
+| Overall average latency | 32.08 ms | 34.06 ms |
+| Overall P95 latency | 50.53 ms | 65.74 ms |
+| Create average latency | 33.53 ms | 34.37 ms |
+| Create P95 latency | 48.79 ms | 64.32 ms |
+| Update average latency | 29.95 ms | 33.55 ms |
+| Update P95 latency | 48.87 ms | 66.46 ms |
+| HTTP failure rate | 0% | 0% |
+| Genuine application error rate | 0% | 0% |
+| HTTP 429 rate | 0% | 0% |
+| Check success rate | 100% | 100% |
+
+All configured thresholds passed in both runs. The HTTP request totals are
+the aggregate `http_reqs` metric reported by k6; successful create and update
+counts are reported separately above.
+
+#### Database and Audit-Log Reconciliation
+
+The benchmark output was reconciled against the isolated PostgreSQL
+database. For the 3-VU run, the database contained 321 uniquely named
+villages, each with the expected update, and 321 CREATE plus 321 UPDATE
+audit records attributed to `k6-editor@example.test`.
+
+For the 10-VU run, the database contained 1,057 uniquely named villages,
+each with the expected update, and 1,057 CREATE plus 1,057 UPDATE audit
+records attributed to `k6-editor@example.test`.
+
+The cleanup script was first executed in dry-run mode for each run. The
+reported targets and dependent audit-record counts matched the database
+reconciliation. Cleanup was then applied with an explicit database-target
+guard, matching `RUN_ID`, and matching `CONFIRM_CLEANUP` value.
+
+Final database verification confirmed:
+
+- 50,000 baseline villages remained.
+- 50,000 alternative names remained.
+- No villages with a `K6_PERF_WRITE:` marker remained.
+- No audit records remained in the isolated performance database.
+
+The cleanup operations therefore removed the generated benchmark records
+without reducing the baseline village or alternative-name dataset.
+
+#### Retained Evidence
+
+The sanitized k6 JSON summaries are retained at:
+
+- `load-tests/results/write-load/write-3vus-20261125-001.json`
+- `load-tests/results/write-load/write-10vus-20261125-001.json`
+
+The summaries were checked to confirm that `setup_data` was absent and
+that the inspected JWT pattern was not present. The result files retain
+the run configuration, metrics, root group, and k6 state.
+
+#### Interpretation, Limitations, and Conclusion
+
+The higher-concurrency run completed more successful create-and-update
+iterations during the same nominal duration and showed a modest increase
+in average and P95 latency. Both tested workloads completed without
+recorded HTTP failures, genuine application errors, or rate limiting,
+and all configured thresholds passed.
+
+These measurements describe only the two tested concurrency levels and
+the isolated local performance environment. They do not establish
+production capacity, behavior at higher concurrency, or performance on
+different infrastructure or datasets. The workload is a closed-loop k6
+scenario, so achieved throughput depends on response times and the
+configured sleep interval. The aggregate HTTP request metric should not
+be interpreted as a production arrival-rate capacity measurement.
+
+The results do not identify a confirmed database or application bottleneck.
+Further testing would be required to characterize behavior beyond 10 VUs
+or under an open-loop arrival-rate workload.
+
+This authenticated create-and-update workload is materially different
+from the historical create-only write scenario in Section 2. Its results
+must not be directly compared with that historical scenario without
+accounting for the different operation mix, duration, dataset, and test
+conditions.
+
+The two official authenticated write-load runs passed their configured
+acceptance thresholds, their generated records were reconciled and
+cleaned, and their sanitized JSON summaries were retained. Docker clean
+deployment verification and locally reproduced supplementary SQL
+execution-plan evidence remain separate assignment requirements.
+
+### 11.15 Independent Local SQL Execution-Plan Verification — November 25, 2026
+
+#### Environment and Methodology
+
+The supplementary SQL-level investigation was independently repeated in the project's local PostgreSQL 17.11 environment.
+
+An isolated database named `qaryati_sql_plan_test` was created from the existing performance database, containing 50,000 villages and 50,000 alternative names.
+
+Four configurations were evaluated:
+
+- Baseline OR EXISTS query without trigram indexes.
+- Baseline OR EXISTS query with trigram indexes.
+- Two-branch UNION query without trigram indexes.
+- Two-branch UNION query with trigram indexes.
+
+Each configuration was tested using selective, medium, and broad search terms. Five measured executions were performed per scenario after warm-up, producing 60 measured execution plans.
+
+The benchmark used `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` and retained the existing materialized CTE, exact totals, sorting, and pagination.
+
+#### Local Benchmark Results
+
+Median SQL execution times:
+
+| Configuration | Selective (ms) | Medium (ms) | Broad (ms) |
+|---|---:|---:|---:|
+| Baseline without indexes | 412.588 | 194.852 | 175.481 |
+| Baseline with indexes | 153.828 | 133.116 | 193.812 |
+| UNION without indexes | 303.537 | 193.851 | 226.016 |
+| UNION with indexes | 122.242 | 99.887 | 146.749 |
+
+Compared with the indexed baseline, the indexed UNION query reduced median execution time by approximately:
+
+- Selective search: 20.53%.
+- Medium-selectivity search: 24.96%.
+- Broad search: 24.28%.
+
+#### Execution-Plan Observations
+
+The representative selective-search plans returned 11 matching rows in both configurations.
+
+The baseline estimated 25,005 matching rows, while the optimized UNION query estimated 15 rows.
+
+Both representative plans used a sequential scan on the villages table and a bitmap index scan on `idx_alternative_names_name_trgm`.
+
+The results do not demonstrate that all three trigram indexes were used in every execution.
+
+UTF-8 validation confirmed that the Arabic search term was correctly represented. An independent SQL count returned 11 matching Arabic village names.
+
+#### Evidence and Database Safety
+
+The benchmark script is located at:
+
+`load-tests/sql/benchmark-plans.ps1`
+
+The generated evidence is located under:
+
+`load-tests/results/sql-plans/`
+
+The evidence consists of 60 JSON execution plans, individual execution-time measurements, and a summary CSV.
+
+Index removal was restricted to the isolated SQL-plan database. All three trigram indexes were subsequently verified in both the original performance database and the isolated copy.
+
+#### Interpretation and Limitations
+
+The indexed UNION configuration achieved the lowest median execution time in all three locally tested search scenarios.
+
+However, execution times varied between repetitions. Without trigram indexes, the UNION query did not consistently outperform the baseline.
+
+The local measurements support the optimization direction but do not reproduce the exact numerical improvements reported in Section 11.13.
+
+The experiment used SQL literals, a fixed index-configuration order, and warmed database execution. It does not establish production performance or equivalent HTTP-level improvements.
+
+The previously reported AI-assisted SQL measurements remain historical supplementary evidence. This section provides independently executed local evidence.
+
+### 11.16 Clean Docker Deployment Verification — November 25, 2026
+
+A clean deployment was verified using the isolated Docker Compose project `qaryati-release-check` and a newly created PostgreSQL database named `qaryati_release_test`.
+
+The standard `docker-compose.yml` configuration was used without the performance-testing override.
+
+#### Verification Results
+
+| Verification | Observed result |
+|---|---|
+| Backend and frontend image builds | Successful |
+| New PostgreSQL volume | Created |
+| PostgreSQL health check | Healthy |
+| Backend health check | Healthy |
+| Frontend container | Running |
+| Database migrations | 15 of 15 applied |
+| Trigram indexes | 3 of 3 present |
+| Backend health endpoint | HTTP 200 |
+| Database connectivity | Up |
+| Frontend HTTP endpoint | HTTP 200 |
+| Configured CORS origin | Verified in response headers |
+| Rate-limit configuration | 100 requests per 60 seconds |
+| Rate-limit enforcement | 100 HTTP 200 and 10 HTTP 429 responses |
+| Rate-limit recovery | HTTP 200 after waiting 65 seconds |
+
+The backend was accessible through port 3002, the frontend through port 5174, and PostgreSQL through port 5435.
+
+The rate-limit verification issued 110 sequential requests to the backend health endpoint. The observed responses confirmed enforcement of the configured limit and recovery after the rate-limit window.
+
+#### Conclusion and Scope
+
+The clean Docker deployment, automatic database migrations, service health checks, frontend HTTP availability, and rate-limit behavior were successfully verified in the isolated local environment.
+
+This verification does not establish complete frontend functionality, production capacity, or production security hardening.
+
+Production controls documented in the deployment guide remain recommendations unless separately implemented and verified.
+
+### 11.17 Final Repository Verification — November 25, 2026
+
+Final repository verification was performed on the `perf/write-load-deployment-verification` branch.
+
+| Verification | Result |
+|---|---|
+| Backend build | Passed |
+| Frontend build | Passed |
+| Backend lint | Passed |
+| Frontend lint | Passed |
+| TypeScript compilation check | Passed without errors |
+| Backend unit test suites | 28/28 passed |
+| Backend unit tests | 247/247 passed |
+| Backend E2E test suites | 12/12 passed |
+| Backend E2E tests | 200/200 passed |
+| Total test suites | 40/40 passed |
+| Total tests | 447/447 passed |
+
+The E2E tests were executed sequentially using a dedicated PostgreSQL database named `qaryati_audit_test`, hosted within the isolated release-check environment.
+
+All 15 migrations were successfully applied before testing. The database contained the three required application roles and all 16 governorates.
+
+The E2E tests completed in 30.799 seconds, and the unit tests completed in 30.665 seconds.
+
+No failed tests or TypeScript compilation errors were reported during the final verification.
+
+These results supersede the earlier functional verification counts and TypeScript error observations for the current branch.
+
+The successful local verification supports release readiness for team review. It does not establish production security hardening, production capacity, or complete frontend functional coverage.

@@ -158,3 +158,43 @@ The current Compose setup is appropriate for local development and demonstration
 - Appropriate network access restrictions and production configuration.
 
 These production controls are recommendations, not claims about functionality already implemented.
+## Local Release Verification — November 25, 2026
+
+A clean Docker Compose deployment was successfully verified using the isolated project `qaryati-release-check` and a new PostgreSQL database named `qaryati_release_test`.
+
+The standard deployment configuration was used without the performance-testing override.
+
+### Verified Results
+
+| Component | Result |
+|---|---|
+| Backend image build | Successful |
+| Frontend image build | Successful |
+| PostgreSQL container | Healthy |
+| Backend container | Healthy |
+| Frontend container | Running |
+| Database migrations | 15/15 applied |
+| Trigram indexes | 3/3 present |
+| Backend health endpoint | HTTP 200 |
+| Database connectivity | Up |
+| Frontend HTTP availability | HTTP 200 |
+| Configured CORS origin | Verified |
+
+### Rate-Limit Verification
+
+The standard deployment configuration used a limit of 100 requests per 60 seconds.
+
+A sequence of 110 requests to the backend health endpoint produced:
+
+- 100 HTTP 200 responses.
+- 10 HTTP 429 responses.
+
+After waiting 65 seconds, the health endpoint returned HTTP 200 again, confirming recovery after the rate-limit window.
+
+### Verification Scope
+
+The deployment verification confirms successful local container startup, automatic migration execution, database connectivity, frontend HTTP availability, and rate-limit enforcement.
+
+It does not establish complete frontend functionality, production capacity, or production security readiness.
+
+Additional benchmark results and limitations are documented in Sections 11.15 and 11.16 of the [Performance Optimization Report](performance-report.md).

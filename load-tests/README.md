@@ -487,3 +487,83 @@ The 10-VU workload increased HTTP throughput from 10.58 req/s to 34.82 req/s. Ov
 These results describe the tested authenticated create-and-update workload in the isolated performance environment. They do not establish production capacity or behavior at concurrency levels beyond those tested. The historical create-only benchmark is not directly comparable because its operation mix and duration differ.
 
 Docker clean-deployment verification and independent supplementary SQL-plan reproduction are separate assignment requirements and are not claimed as completed by these write-load results.
+
+## Independent SQL Execution-Plan Benchmark
+
+### Objective
+
+Evaluate the interaction between village search query restructuring and PostgreSQL trigram indexing independently of HTTP-level performance measurements.
+
+### Environment
+
+- PostgreSQL 17.11.
+- Isolated database: `qaryati_sql_plan_test`.
+- Dataset: 50,000 villages and 50,000 alternative names.
+- Five measured repetitions per configuration and search scenario.
+- Warm-up executions before measured runs.
+
+### Benchmark Configurations
+
+1. Baseline OR EXISTS without trigram indexes.
+2. Baseline OR EXISTS with trigram indexes.
+3. Two-branch UNION without trigram indexes.
+4. Two-branch UNION with trigram indexes.
+
+Each configuration is evaluated using selective, medium, and broad search scenarios.
+
+### Execution
+
+The benchmark script is located at:
+
+`load-tests/sql/benchmark-plans.ps1`
+
+Before execution, create a dedicated copy of the performance database and verify that all three trigram indexes exist.
+
+The script must never target the main application database or the original performance database.
+
+From the repository root, execute:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\load-tests\sql\benchmark-plans.ps1
+```
+
+The script temporarily removes trigram indexes from the isolated database and recreates them after testing.
+
+After execution, independently verify that all three indexes have been restored. If execution is forcibly interrupted, index restoration may require manual intervention.
+
+### Generated Evidence
+
+The benchmark generates:
+
+- 60 JSON execution plans.
+- `execution-times.csv`
+- `summary.csv`
+
+Results are stored under:
+
+`load-tests/results/sql-plans/`
+
+Preserve existing evidence before repeating the benchmark because the script uses fixed output filenames.
+
+### Verified Results — November 25, 2026
+
+| Configuration | Selective (ms) | Medium (ms) | Broad (ms) |
+|---|---:|---:|---:|
+| Baseline without indexes | 412.588 | 194.852 | 175.481 |
+| Baseline with indexes | 153.828 | 133.116 | 193.812 |
+| UNION without indexes | 303.537 | 193.851 | 226.016 |
+| UNION with indexes | 122.242 | 99.887 | 146.749 |
+
+All values represent median SQL execution times across five measured repetitions.
+
+The indexed UNION configuration achieved the lowest median execution time in all three tested scenarios.
+
+Representative selective-search execution plans confirmed correct matching-row counts and use of the alternative-name trigram index. Both representative plans retained a sequential scan on the villages table.
+
+Arabic search-term encoding was independently verified using UTF-8 and PostgreSQL Unicode literals.
+
+All three trigram indexes were verified in both the original performance database and the isolated SQL-plan database after testing.
+
+These results are local SQL-level measurements and must not be interpreted as production capacity or equivalent HTTP-level improvements.
+
+Clean Docker deployment verification was also completed separately and is documented in `docs/deployment.md` and Section 11.16 of `docs/performance-report.md`.

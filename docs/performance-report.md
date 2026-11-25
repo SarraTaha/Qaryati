@@ -598,8 +598,10 @@ interaction between query structure and index usage.
 - The experiments used PostgreSQL 16 rather than the project's
   PostgreSQL 17 benchmark environment.
 - Raw EXPLAIN ANALYZE output is not retained in the repository.
-- The project team has not independently reproduced these SQL
-  measurements.
+- The original PostgreSQL 16 measurements were not independently
+  reproduced at the time of the AI-assisted review. A separate
+  local PostgreSQL 17 investigation was subsequently completed,
+  as documented in Section 11.15.
 - The reported SQL timings do not establish equivalent HTTP-level
   improvements or isolate index benefits at the HTTP level.
 - These findings supplement, rather than replace, the project's
@@ -751,3 +753,144 @@ acceptance thresholds, their generated records were reconciled and
 cleaned, and their sanitized JSON summaries were retained. Docker clean
 deployment verification and locally reproduced supplementary SQL
 execution-plan evidence remain separate assignment requirements.
+
+### 11.15 Independent Local SQL Execution-Plan Verification — November 25, 2026
+
+#### Environment and Methodology
+
+The supplementary SQL-level investigation was independently repeated in the project's local PostgreSQL 17.11 environment.
+
+An isolated database named `qaryati_sql_plan_test` was created from the existing performance database, containing 50,000 villages and 50,000 alternative names.
+
+Four configurations were evaluated:
+
+- Baseline OR EXISTS query without trigram indexes.
+- Baseline OR EXISTS query with trigram indexes.
+- Two-branch UNION query without trigram indexes.
+- Two-branch UNION query with trigram indexes.
+
+Each configuration was tested using selective, medium, and broad search terms. Five measured executions were performed per scenario after warm-up, producing 60 measured execution plans.
+
+The benchmark used `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)` and retained the existing materialized CTE, exact totals, sorting, and pagination.
+
+#### Local Benchmark Results
+
+Median SQL execution times:
+
+| Configuration | Selective (ms) | Medium (ms) | Broad (ms) |
+|---|---:|---:|---:|
+| Baseline without indexes | 412.588 | 194.852 | 175.481 |
+| Baseline with indexes | 153.828 | 133.116 | 193.812 |
+| UNION without indexes | 303.537 | 193.851 | 226.016 |
+| UNION with indexes | 122.242 | 99.887 | 146.749 |
+
+Compared with the indexed baseline, the indexed UNION query reduced median execution time by approximately:
+
+- Selective search: 20.53%.
+- Medium-selectivity search: 24.96%.
+- Broad search: 24.28%.
+
+#### Execution-Plan Observations
+
+The representative selective-search plans returned 11 matching rows in both configurations.
+
+The baseline estimated 25,005 matching rows, while the optimized UNION query estimated 15 rows.
+
+Both representative plans used a sequential scan on the villages table and a bitmap index scan on `idx_alternative_names_name_trgm`.
+
+The results do not demonstrate that all three trigram indexes were used in every execution.
+
+UTF-8 validation confirmed that the Arabic search term was correctly represented. An independent SQL count returned 11 matching Arabic village names.
+
+#### Evidence and Database Safety
+
+The benchmark script is located at:
+
+`load-tests/sql/benchmark-plans.ps1`
+
+The generated evidence is located under:
+
+`load-tests/results/sql-plans/`
+
+The evidence consists of 60 JSON execution plans, individual execution-time measurements, and a summary CSV.
+
+Index removal was restricted to the isolated SQL-plan database. All three trigram indexes were subsequently verified in both the original performance database and the isolated copy.
+
+#### Interpretation and Limitations
+
+The indexed UNION configuration achieved the lowest median execution time in all three locally tested search scenarios.
+
+However, execution times varied between repetitions. Without trigram indexes, the UNION query did not consistently outperform the baseline.
+
+The local measurements support the optimization direction but do not reproduce the exact numerical improvements reported in Section 11.13.
+
+The experiment used SQL literals, a fixed index-configuration order, and warmed database execution. It does not establish production performance or equivalent HTTP-level improvements.
+
+The previously reported AI-assisted SQL measurements remain historical supplementary evidence. This section provides independently executed local evidence.
+
+### 11.16 Clean Docker Deployment Verification — November 25, 2026
+
+A clean deployment was verified using the isolated Docker Compose project `qaryati-release-check` and a newly created PostgreSQL database named `qaryati_release_test`.
+
+The standard `docker-compose.yml` configuration was used without the performance-testing override.
+
+#### Verification Results
+
+| Verification | Observed result |
+|---|---|
+| Backend and frontend image builds | Successful |
+| New PostgreSQL volume | Created |
+| PostgreSQL health check | Healthy |
+| Backend health check | Healthy |
+| Frontend container | Running |
+| Database migrations | 15 of 15 applied |
+| Trigram indexes | 3 of 3 present |
+| Backend health endpoint | HTTP 200 |
+| Database connectivity | Up |
+| Frontend HTTP endpoint | HTTP 200 |
+| Configured CORS origin | Verified in response headers |
+| Rate-limit configuration | 100 requests per 60 seconds |
+| Rate-limit enforcement | 100 HTTP 200 and 10 HTTP 429 responses |
+| Rate-limit recovery | HTTP 200 after waiting 65 seconds |
+
+The backend was accessible through port 3002, the frontend through port 5174, and PostgreSQL through port 5435.
+
+The rate-limit verification issued 110 sequential requests to the backend health endpoint. The observed responses confirmed enforcement of the configured limit and recovery after the rate-limit window.
+
+#### Conclusion and Scope
+
+The clean Docker deployment, automatic database migrations, service health checks, frontend HTTP availability, and rate-limit behavior were successfully verified in the isolated local environment.
+
+This verification does not establish complete frontend functionality, production capacity, or production security hardening.
+
+Production controls documented in the deployment guide remain recommendations unless separately implemented and verified.
+
+### 11.17 Final Repository Verification — November 25, 2026
+
+Final repository verification was performed on the `perf/write-load-deployment-verification` branch.
+
+| Verification | Result |
+|---|---|
+| Backend build | Passed |
+| Frontend build | Passed |
+| Backend lint | Passed |
+| Frontend lint | Passed |
+| TypeScript compilation check | Passed without errors |
+| Backend unit test suites | 28/28 passed |
+| Backend unit tests | 247/247 passed |
+| Backend E2E test suites | 12/12 passed |
+| Backend E2E tests | 200/200 passed |
+| Total test suites | 40/40 passed |
+| Total tests | 447/447 passed |
+
+The E2E tests were executed sequentially using a dedicated PostgreSQL database named `qaryati_audit_test`, hosted within the isolated release-check environment.
+
+All 15 migrations were successfully applied before testing. The database contained the three required application roles and all 16 governorates.
+
+The E2E tests completed in 30.799 seconds, and the unit tests completed in 30.665 seconds.
+
+No failed tests or TypeScript compilation errors were reported during the final verification.
+
+These results supersede the earlier functional verification counts and TypeScript error observations for the current branch.
+
+The successful local verification supports release readiness for team review. It does not establish production security hardening, production capacity, or complete frontend functional coverage.

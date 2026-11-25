@@ -174,7 +174,7 @@ The read run used 10 virtual users for 60 seconds. The write run used 3 virtual 
 These are local test results, not production performance guarantees.
 These results represent the historical 5,000-village baseline. The latest 50,000-village read benchmarks are documented in Section 11 of `docs/performance-report.md`.
 
-The current authenticated write workload includes both creation and update operations. Smoke verification has been completed, but full authenticated write-load benchmarking remains pending.
+The current authenticated write workload includes both creation and update operations. The official 3-VU and 10-VU authenticated write-load benchmarks were completed on November 25, 2026. Results and retained evidence are documented in Section 10.
 
 
 ## 7. Database Investigation
@@ -236,3 +236,254 @@ Apply migrations and run E2E tests against an isolated test database according t
 Verify that the backend Docker image builds, its migrations execute successfully, and its health endpoint reports a healthy application.
 
 Commit performance documentation and code changes on the designated feature branch before integration into `develop`.
+
+
+
+## Authenticated Write-Load Verification (Student 2)
+
+### Objective
+
+Evaluate authenticated village creation and update performance
+using the existing EDITOR workflow, while preserving the village
+search optimization and benchmark evidence from Student 1.
+
+### Controlled Test Configuration
+
+The official write-load benchmarks will use an isolated
+PostgreSQL 17 performance database named
+`qaryati_performance_test`.
+
+The target baseline dataset is:
+
+- 50,000 villages.
+- 50,000 village alternative names.
+- Existing village search trigram indexes enabled.
+- A dedicated performance-test account with the EDITOR role.
+
+The following workloads are planned:
+
+| Configuration | VUs | Duration | Sleep | Graceful Stop |
+|---|---:|---:|---:|---:|
+| Write Load A | 3 | 60s | 0.5s | 10s |
+| Write Load B | 10 | 60s | 0.5s | 10s |
+
+Each iteration creates a village and updates its `nameOrigin`
+field using authenticated API requests.
+
+The update workload does not modify indexed village names.
+Therefore, it does not measure the cost of updating trigram-indexed
+name fields.
+
+The performance environment will use relaxed rate limiting:
+
+- `THROTTLE_TTL_MS=60000`
+- `THROTTLE_LIMIT=10000`
+
+Normal rate-limiting behavior will be verified separately
+during clean deployment verification.
+
+### Predefined Acceptance Thresholds
+
+The following thresholds are defined before executing the
+official write-load benchmarks.
+
+| Metric | Acceptance Threshold |
+|---|---|
+| Overall average HTTP request duration | < 750 ms |
+| Overall P95 HTTP request duration | < 1500 ms |
+| Create average request duration | < 750 ms |
+| Create P95 request duration | < 1500 ms |
+| Update average request duration | < 750 ms |
+| Update P95 request duration | < 1500 ms |
+| Checks success rate | 100% |
+| Genuine application error rate | 0% |
+| HTTP rate-limit response rate (429) | 0% |
+| HTTP request failure rate | 0% |
+| Successful creates | > 0 |
+| Successful updates | > 0 |
+
+The existing overall latency limits are retained and applied
+separately to the create and update endpoints.
+
+Successful create and update counts must also be reconciled
+with the database records after each official run.
+
+These thresholds must not be relaxed after observing benchmark
+results merely to obtain a passing outcome.
+
+### Metric Interpretation
+
+The write-load script reports:
+
+- Overall average and P95 HTTP request duration.
+- Create average and P95 request duration.
+- Update average and P95 request duration.
+- HTTP request throughput (requests per second).
+- HTTP request failure rate.
+- Genuine application error rate.
+- HTTP 429 response rate.
+- Successful create count.
+- Successful update count.
+- Check success rate.
+- Individual threshold outcomes.
+
+HTTP 429 responses are tracked separately from genuine
+application errors.
+
+The shared k6 response callback treats HTTP 429 as an expected
+HTTP status. Consequently, the built-in `http_req_failed`
+metric does not include HTTP 429 responses.
+
+However, any HTTP 429 response causes the dedicated rate-limit
+threshold to fail during an official write-load benchmark.
+
+Genuine application errors include unexpected non-429
+responses and responses that fail the expected data validation.
+
+The overall HTTP request metrics include the authentication
+request performed during setup. Endpoint-specific latency
+metrics isolate village creation and update requests.
+
+### Run Identification
+
+Every execution requires an explicit `RUN_ID`.
+
+Run identifiers must use 1-40 letters, digits, underscores,
+or hyphens.
+
+Example identifiers:
+
+- `write-3vu-20261125-001`
+- `write-10vu-20261125-001`
+
+A new identifier must be assigned to every execution,
+including smoke tests and repeated benchmark attempts.
+
+Village names include the run identifier, virtual user ID,
+and scenario iteration number.
+
+Created villages are marked with:
+
+`K6_PERF_WRITE:<RUN_ID>`
+
+Before execution, verify that no existing village records
+use the selected run marker.
+
+### Safe Cleanup
+
+A dedicated cleanup script is provided at:
+
+`backend/scripts/cleanup-performance-write.ts`
+
+It is exposed through the backend package command:
+
+`performance:cleanup`
+
+The cleanup script is designed to:
+
+- Require a valid `RUN_ID`.
+- Verify the configured and connected database names.
+- Match the exact run marker.
+- Default to dry-run mode.
+- Inspect dependent records.
+- Restrict audit cleanup to the designated test account.
+- Require `--apply` and a matching `CONFIRM_CLEANUP`
+  before deletion.
+- Perform deletion inside a database transaction.
+- Verify that baseline dataset counts remain unchanged.
+
+Cleanup must only be performed after the workload has stopped
+and the isolated performance database connection has been verified.
+
+The existing dataset reset command must not be used as
+per-run cleanup because it also removes the baseline
+performance dataset.
+
+Database isolation, dry-run behavior, and actual cleanup
+results must be verified before relying on this procedure.
+
+### Evidence Retention and Repeat Policy
+
+Official benchmark summaries will be retained under:
+
+`load-tests/results/write-load/`
+
+Each execution must have a unique result filename associated
+with its `RUN_ID`.
+
+Failed benchmark attempts must be retained rather than
+overwritten or discarded.
+
+A failed run must be investigated and documented before
+repeating the benchmark with a new `RUN_ID`.
+
+The environment, dataset, workload configuration, and
+acceptance thresholds must remain controlled.
+
+Any necessary configuration changes must be documented
+together with their justification.
+
+### Historical Comparison Limitations
+
+The earlier create-only benchmark differs from the current
+authenticated create-and-update workload in operation mix,
+duration, and potentially environment and dataset size.
+
+Its results must not be treated as a directly comparable
+baseline without explaining these differences.
+
+### Verification Status
+
+Official authenticated write-load benchmarks were completed on November 25, 2026, against the isolated PostgreSQL 17 performance database.
+
+The dataset contained 50,000 baseline villages and 50,000 alternative names. Both workloads used the authenticated EDITOR account and completed without interrupted iterations.
+
+#### Benchmark Results
+
+| Metric | 3 VUs | 10 VUs |
+|---|---:|---:|
+| Duration | 60s | 60s |
+| Successful creates | 321 | 1,057 |
+| Successful updates | 321 | 1,057 |
+| HTTP requests | 643 | 2,115 |
+| HTTP throughput | 10.58 req/s | 34.82 req/s |
+| Overall average latency | 32.08 ms | 34.06 ms |
+| Overall P95 latency | 50.53 ms | 65.74 ms |
+| Create average latency | 33.53 ms | 34.37 ms |
+| Create P95 latency | 48.79 ms | 64.32 ms |
+| Update average latency | 29.95 ms | 33.55 ms |
+| Update P95 latency | 48.87 ms | 66.46 ms |
+| Genuine application error rate | 0% | 0% |
+| HTTP 429 rate | 0% | 0% |
+| Check success rate | 100% | 100% |
+| HTTP request failure rate | 0% | 0% |
+
+All configured thresholds passed in both official runs, including the overall and endpoint-specific latency thresholds, HTTP failure threshold, genuine application error threshold, rate-limit threshold, check threshold, and successful create/update count thresholds.
+
+#### Retained Evidence
+
+- `results/write-load/write-3vus-20261125-001.json`
+- `results/write-load/write-10vus-20261125-001.json`
+
+The summaries were checked to confirm that they do not contain `setup_data` or a JWT-shaped token string.
+
+#### Database Reconciliation and Cleanup
+
+The database records were reconciled against each run marker. Every successful creation had a corresponding successful update and unique village name. Audit-log verification confirmed 321 CREATE and 321 UPDATE records for the 3-VU run, and 1,057 CREATE and 1,057 UPDATE records for the 10-VU run, attributed to the dedicated EDITOR test account.
+
+Both runs were cleaned using `backend/scripts/cleanup-performance-write.ts`. Each cleanup was preceded by a dry run and constrained to the exact run ID and isolated performance database.
+
+Final database verification confirmed:
+
+- 50,000 baseline villages remained.
+- 50,000 alternative names remained.
+- Zero villages with a `K6_PERF_WRITE:` marker remained.
+- Zero audit records remained in the isolated performance database after cleanup.
+
+#### Interpretation and Limitations
+
+The 10-VU workload increased HTTP throughput from 10.58 req/s to 34.82 req/s. Overall average latency increased from 32.08 ms to 34.06 ms, and overall P95 increased from 50.53 ms to 65.74 ms. Both workloads remained within the predefined thresholds and recorded no genuine application errors or HTTP 429 responses.
+
+These results describe the tested authenticated create-and-update workload in the isolated performance environment. They do not establish production capacity or behavior at concurrency levels beyond those tested. The historical create-only benchmark is not directly comparable because its operation mix and duration differ.
+
+Docker clean-deployment verification and independent supplementary SQL-plan reproduction are separate assignment requirements and are not claimed as completed by these write-load results.

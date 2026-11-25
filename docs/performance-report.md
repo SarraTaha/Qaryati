@@ -1,8 +1,9 @@
 # Qaryati — Performance Optimization Report
-> **Report update — November 24, 2026:** Sections 1–10 preserve the
+> **Report update — November 25, 2026:** Sections 1–10 preserve the
 > historical performance investigation using the original 5,000-village
-> dataset. Section 11 presents the latest controlled comparison using
-> 50,000 villages and supersedes the earlier optimization conclusion.
+> dataset. Section 11 presents the controlled trigram-search comparison
+> using 50,000 villages. Section 11.14 adds the subsequently completed
+> authenticated write-load benchmarks; earlier evidence is preserved.
 
 
 
@@ -476,8 +477,9 @@ indexes are structurally equivalent.
 - The benchmark uses a synthetic dataset, one local environment
   and a single concurrency level.
 
-- Full authenticated write-load verification and broader release
-  verification remain pending.
+- At the time of this experiment, authenticated write-load verification
+  was pending. It has since been completed as documented in Section 11.14.
+  Broader release verification remains pending.
 
 - These results do not constitute production-level performance
   guarantees or statistical proof of improvement under every
@@ -607,3 +609,145 @@ The primary evidence supporting the optimization decision remains
 the ten retained k6 benchmark summaries, the locally executed
 village E2E tests, and the migration and index verification
 documented in Sections 11.5–11.11.
+
+
+### 11.14 Authenticated Village Write-Load Benchmark — November 25, 2026
+
+#### Objective and Environment
+
+Authenticated create-and-update workloads were executed to evaluate village
+write behavior under two controlled concurrency levels. The tests used the
+isolated PostgreSQL 17 performance database `qaryati_performance_test`, with
+50,000 baseline villages and 50,000 village alternative names.
+
+The workload used the authenticated performance EDITOR account and performed
+one village creation followed by one update for each successful iteration.
+Each created village carried a unique `K6_PERF_WRITE:<RUN_ID>` marker. The
+test account and isolated performance environment were used; these results
+are not production measurements.
+
+#### Methodology and Configuration
+
+Both official runs used a 60-second `constant-vus` scenario, a 0.5-second
+sleep between iterations, and a 10-second graceful-stop period.
+
+| Scenario | RUN_ID | Virtual users | Duration | Sleep |
+|---|---|---:|---:|---:|
+| Standard | `write-3vus-20261125-001` | 3 | 60s | 0.5s |
+| Higher concurrency | `write-10vus-20261125-001` | 10 | 60s | 0.5s |
+
+The script requires an explicit `RUN_ID`, validates its allowed characters
+and length, and includes the run identifier, VU ID, and scenario iteration
+in generated village names. Create and update requests are measured
+separately using the `villages-create` and `villages-update` endpoint tags.
+
+The configured acceptance thresholds were:
+
+| Metric | Threshold |
+|---|---|
+| Overall HTTP request average | < 750 ms |
+| Overall HTTP request P95 | < 1,500 ms |
+| Village-create average | < 750 ms |
+| Village-create P95 | < 1,500 ms |
+| Village-update average | < 750 ms |
+| Village-update P95 | < 1,500 ms |
+| HTTP request failure rate | 0 |
+| Genuine application error rate | 0 |
+| HTTP 429 rate | 0 |
+| Check success rate | 1 |
+| Successful creates | Count > 0 |
+| Successful updates | Count > 0 |
+
+#### Benchmark Results
+
+| Metric | 3 VUs | 10 VUs |
+|---|---:|---:|
+| Successful creates | 321 | 1,057 |
+| Successful updates | 321 | 1,057 |
+| HTTP requests reported by k6 | 643 | 2,115 |
+| HTTP request rate reported by k6 | 10.58 req/s | 34.82 req/s |
+| Completed iterations | 321 | 1,057 |
+| Iteration rate | 5.28 iter/s | 17.40 iter/s |
+| Overall average latency | 32.08 ms | 34.06 ms |
+| Overall P95 latency | 50.53 ms | 65.74 ms |
+| Create average latency | 33.53 ms | 34.37 ms |
+| Create P95 latency | 48.79 ms | 64.32 ms |
+| Update average latency | 29.95 ms | 33.55 ms |
+| Update P95 latency | 48.87 ms | 66.46 ms |
+| HTTP failure rate | 0% | 0% |
+| Genuine application error rate | 0% | 0% |
+| HTTP 429 rate | 0% | 0% |
+| Check success rate | 100% | 100% |
+
+All configured thresholds passed in both runs. The HTTP request totals are
+the aggregate `http_reqs` metric reported by k6; successful create and update
+counts are reported separately above.
+
+#### Database and Audit-Log Reconciliation
+
+The benchmark output was reconciled against the isolated PostgreSQL
+database. For the 3-VU run, the database contained 321 uniquely named
+villages, each with the expected update, and 321 CREATE plus 321 UPDATE
+audit records attributed to `k6-editor@example.test`.
+
+For the 10-VU run, the database contained 1,057 uniquely named villages,
+each with the expected update, and 1,057 CREATE plus 1,057 UPDATE audit
+records attributed to `k6-editor@example.test`.
+
+The cleanup script was first executed in dry-run mode for each run. The
+reported targets and dependent audit-record counts matched the database
+reconciliation. Cleanup was then applied with an explicit database-target
+guard, matching `RUN_ID`, and matching `CONFIRM_CLEANUP` value.
+
+Final database verification confirmed:
+
+- 50,000 baseline villages remained.
+- 50,000 alternative names remained.
+- No villages with a `K6_PERF_WRITE:` marker remained.
+- No audit records remained in the isolated performance database.
+
+The cleanup operations therefore removed the generated benchmark records
+without reducing the baseline village or alternative-name dataset.
+
+#### Retained Evidence
+
+The sanitized k6 JSON summaries are retained at:
+
+- `load-tests/results/write-load/write-3vus-20261125-001.json`
+- `load-tests/results/write-load/write-10vus-20261125-001.json`
+
+The summaries were checked to confirm that `setup_data` was absent and
+that the inspected JWT pattern was not present. The result files retain
+the run configuration, metrics, root group, and k6 state.
+
+#### Interpretation, Limitations, and Conclusion
+
+The higher-concurrency run completed more successful create-and-update
+iterations during the same nominal duration and showed a modest increase
+in average and P95 latency. Both tested workloads completed without
+recorded HTTP failures, genuine application errors, or rate limiting,
+and all configured thresholds passed.
+
+These measurements describe only the two tested concurrency levels and
+the isolated local performance environment. They do not establish
+production capacity, behavior at higher concurrency, or performance on
+different infrastructure or datasets. The workload is a closed-loop k6
+scenario, so achieved throughput depends on response times and the
+configured sleep interval. The aggregate HTTP request metric should not
+be interpreted as a production arrival-rate capacity measurement.
+
+The results do not identify a confirmed database or application bottleneck.
+Further testing would be required to characterize behavior beyond 10 VUs
+or under an open-loop arrival-rate workload.
+
+This authenticated create-and-update workload is materially different
+from the historical create-only write scenario in Section 2. Its results
+must not be directly compared with that historical scenario without
+accounting for the different operation mix, duration, dataset, and test
+conditions.
+
+The two official authenticated write-load runs passed their configured
+acceptance thresholds, their generated records were reconciled and
+cleaned, and their sanitized JSON summaries were retained. Docker clean
+deployment verification and locally reproduced supplementary SQL
+execution-plan evidence remain separate assignment requirements.

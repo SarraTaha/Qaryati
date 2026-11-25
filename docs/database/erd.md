@@ -9,6 +9,7 @@ erDiagram
   ROLES ||--o{ USER_ROLES : grants
   USERS ||--o{ REFRESH_TOKENS : owns
   USERS ||--o{ AUDIT_LOGS : identity_actor
+  USERS ||--o{ AUDIT_LOGS : identity_target
   USERS ||--o{ DOMAIN_AUDIT_LOGS : domain_actor
   GOVERNORATES ||--o{ VILLAGES : contains
   VILLAGES ||--o{ VILLAGE_ALTERNATIVE_NAMES : names
@@ -30,8 +31,8 @@ erDiagram
   VILLAGES ||--o{ POPULATION_CONFLICTS : fact
   POPULATION_CONFLICTS ||--|{ POPULATION_CONFLICT_CLAIMS : groups
   POPULATION_RECORDS ||--o| POPULATION_CONFLICT_CLAIMS : member
-  POPULATION_RECORDS ||--o| POPULATION_CONFLICTS : accepted_claim
-  USERS ||--o{ POPULATION_CONFLICTS : resolves
+  POPULATION_RECORDS |o--o{ POPULATION_CONFLICTS : accepted_claim
+  USERS |o--o{ POPULATION_CONFLICTS : resolves
 
   POPULATION_RECORDS {
     bigint id PK
@@ -58,6 +59,14 @@ erDiagram
   POPULATION_CONFLICT_CLAIMS {
     bigint conflict_id PK_FK
     bigint population_record_id PK_FK
+    timestamptz created_at
+  }
+  AUDIT_LOGS {
+    bigint id PK
+    bigint actor_user_id FK
+    bigint target_user_id FK
+    text action
+    jsonb details
     timestamptz created_at
   }
   DOMAIN_AUDIT_LOGS {
@@ -89,3 +98,16 @@ enables PostgreSQL's `pg_trgm` extension and adds three GIN indexes using
 - `idx_villages_name_ar_trgm` on `villages.name_ar`.
 - `idx_villages_name_en_trgm` on `villages.name_en`.
 - `idx_alternative_names_name_trgm` on `village_alternative_names.name`.
+
+The target PostgreSQL installation must provide `pg_trgm`, and the migration
+role must be able to create it if it is not already installed in the database.
+
+| Table | Keys and constraints |
+| --- | --- |
+| `village_histories` | PK `id`, required FK `village_id`, and `uq_village_histories_village` enforce zero or one overview per village |
+| `village_alternative_names` | PK `id`, required FK `village_id`, and unique normalized village/name/type/language identity |
+| `village_geographic_relationships` | PK `id`, required source village FK and optional related village FK. CHECK constraints require one target and prevent self-reference. Separate partial unique indexes cover internal and external targets |
+| `audit_logs` | PK `id`, required actor and target user FKs, indexed by actor or target and creation time |
+| `domain_audit_logs` | PK `id`, required actor user FK, indexed by actor and by entity type/ID |
+| `population_conflicts` | PK `id`, unique village/year, FKs to village, accepted claim and resolver |
+| `population_conflict_claims` | Composite PK and FKs for conflict/record, with unique population-record membership |

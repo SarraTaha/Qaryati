@@ -25,10 +25,35 @@ Use an EDITOR token for village creation and a VIEWER token to confirm that
 creation returns 403. Run invalid-body and missing-resource cases against the
 same disposable database.
 
+Reproduce the comparison from a clean checkout against the isolated database:
+
+```powershell
+$before = (Get-FileHash docs/api/openapi.json -Algorithm SHA256).Hash
+pnpm --dir backend openapi:export
+if ($LASTEXITCODE -ne 0) { throw 'OpenAPI export failed' }
+$after = (Get-FileHash docs/api/openapi.json -Algorithm SHA256).Hash
+if ($before -ne $after) { throw 'The generated OpenAPI document differs' }
+```
+
+The class-level JWT guard and VIEWER/EDITOR/ADMIN route metadata in the
+[village controller](../../backend/src/villages/villages.controller.ts)
+make village reads authenticated by design. This is the implemented behavior
+for the assignment's village retrieval scenario.
+
 The [authentication suite](../../backend/test/auth.e2e-spec.ts) covers login,
 refresh rotation and logout. The [village suite](../../backend/test/villages.e2e-spec.ts)
 covers authenticated reads and writes and representative error responses. These
 checks use Supertest. API-Dog import, execution and screenshots remain pending.
-No installed API-Dog entry was found during the local check. An instructor
-decision is still needed if the generated spec and automated evidence will be
-submitted in place of API-Dog.
+API-Dog has desktop and web workflows. This verification has no confirmed
+API-Dog workspace or import result. The web app requires an interactive
+JavaScript session. An instructor decision is still needed
+before submitting the generated spec and automated evidence as a substitute.
+
+## Student 4 handover
+
+Use the generated OpenAPI contract and the isolated database instructions
+above for API verification. Read the [testing strategy](../engineering-decisions.md)
+for the serial E2E command and local results. Preserve the existing performance
+evidence in the [performance report](../performance-report.md). Before release,
+record the API-Dog evidence or instructor-approved substitute and verify the
+GitHub checks and team review on PR #26.

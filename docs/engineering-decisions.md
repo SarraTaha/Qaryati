@@ -129,6 +129,8 @@ suites exercising Nest routes and real PostgreSQL persistence.
 
 Set DATABASE_NAME to qaryati_audit_test locally with an isolated PostgreSQL
 instance and matching connection settings. Apply migrations before E2E.
+Migrations must not be applied to the original application database without an
+explicit team decision.
 Run suites serially against the shared test database. Suites create fixtures
 and remove their own records where teardown is implemented.
 
@@ -158,12 +160,27 @@ runs lint, unit tests, migrations, E2E and builds for develop/main pushes and
 pull requests. The workflow does not run k6. Historical benchmark results and
 their provenance are in the [performance report](performance-report.md).
 
-Local verification on 2026-11-25 from develop at `17f0abd` recorded 247
+### Local verification
+
+Local verification on 2026-11-25 from develop at `17f0abd` applied all 15
+migrations to isolated PostgreSQL 17 and recorded 247
 passing unit tests in 28 suites and 200 passing E2E tests in 12 suites
 with `--runInBand`. The initial parallel E2E run had one failure
 in a global village-count assertion while other suites were writing fixtures.
 Use the serial invocation above for local verification. CI's current E2E
 invocation does not explicitly enable serial execution.
+
+The backend lint script invokes ESLint without `--fix`. k6 read and authenticated
+write scenarios use the [workload setup and commands](../load-tests/README.md).
+Use disposable data for authenticated writes and retain latency, throughput,
+errors and throttling evidence separately from correctness test results.
+
+### Historical and review evidence
+
+The earlier Sources E2E run passed 13 tests covering CRUD, access control,
+validation, pagination, search, sorting and linked-source deletion protection.
+Historical measurements remain in the performance report. AI-assisted diff
+review notes are review observations and do not count as executed tests.
 
 ## Logging Boundaries
 

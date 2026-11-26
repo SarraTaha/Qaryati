@@ -67,9 +67,10 @@ On 2026-11-26, screenshots from Apidog Desktop confirmed:
 
 Apidog Desktop re-imported `openapi.json` into the existing Qaryati module and
 reported one schema update. The error response schema accepts `message` as a
-string or an array of strings. The 403 and 404 responses confirmed the string
-variant after re-import. The earlier 400 and 401 responses were observed before
-that import.
+string or an array of strings. After re-import, Apidog passed validation for
+the 401, 403 and 404 responses with a string and for the 400 response with an
+array of strings. The 400 test sent an empty `page` and `page=0` to the village
+list endpoint. [Screenshot](evidence/400-invalid-pagination.png)
 
 Separate local PowerShell requests on the isolated backend confirmed 403 for
 viewer creation, 400 for `page=0`, 404 for a missing village, and 201 for a

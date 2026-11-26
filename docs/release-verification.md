@@ -1,0 +1,124 @@
+# Qaryati — Final Release Verification Report
+
+**Verification date:** 2026-11-26
+**Branch:** `release/final-quality-verification`
+**Integrated develop baseline:** `d0609f13269e0f3e3952ef85df64c67713b43a1e`
+**CI fix commit:** `68e8e89ce06c36374eec7c196411cbe24a20c3d6`
+**Release status:** In progress — not approved for main
+
+## Environment
+
+- Windows / PowerShell
+- Node.js v24.22.0
+- pnpm 11.25.0
+- PostgreSQL 17 in Docker, port 5433
+- Isolated test database: `qaryati_audit_test`
+
+## Verified Checks
+
+| Check | Result |
+|---|---|
+| Frozen dependency installation | PASS |
+| Backend build | PASS |
+| TypeScript type checking | PASS |
+| ESLint | PASS |
+| Unit tests | PASS — 28 suites, 247 tests; 0 failed, 0 skipped |
+| E2E tests | PASS — 12 suites, 200 tests |
+| PostgreSQL health | PASS |
+| Database migrations | PASS — all 15 applied |
+| Trigram migration rollback | PASS |
+| Trigram migration reapplication | PASS |
+| Three trigram indexes restored | PASS |
+| GitHub Actions quality check | PASS — Run #63, PR #27 |
+
+## E2E Evidence
+
+Command executed from `backend` with `DATABASE_NAME=qaryati_audit_test`:
+
+`pnpm.cmd exec jest --config test/jest-e2e.json --runInBand --testTimeout=30000`
+
+Observed result:
+
+- Test suites: 12 passed / 12 total
+- Tests: 200 passed / 200 total
+- Snapshots: 0
+- Duration: 21.886 seconds
+
+## Migration Evidence
+
+Migration: `AddVillageTrigramIndexes1761640000000`
+
+1. Three trigram indexes were present.
+2. Migration rollback succeeded.
+3. Index query returned 0 rows.
+4. Migration reapplication succeeded.
+5. All three indexes were restored.
+
+Indexes:
+
+- `idx_villages_name_ar_trgm`
+- `idx_villages_name_en_trgm`
+- `idx_alternative_names_name_trgm`
+
+A fresh-database migration run remains pending.
+
+## CI Correction
+
+Updated `.github/workflows/ci.yml` to run E2E tests sequentially:
+
+`pnpm --dir backend test:e2e --runInBand --testTimeout=30000`
+
+Commit: `68e8e89ce06c36374eec7c196411cbe24a20c3d6`
+
+The Pull Request quality check succeeded (Run #63, PR #27). Evidence: https://github.com/SarraTaha/Qaryati/actions/runs/45835181317 . The CI run commit SHA still requires confirmation.
+
+## Pending Verification
+
+- Exact unit-test and suite counts
+- Clean-database migration verification
+- Explicit authentication, RBAC, search, pagination and audit evidence mapping
+- Clean Docker deployment
+- Git collaboration and approval evidence
+- Repository and Git-history secret scan
+- Documentation and link review
+- ADR 007 team acceptance
+- Academic requirement-to-evidence mapping
+- Final PR approvals, develop-to-main release, and release notes
+
+## Release Assessment
+
+Automated quality checks and the tested migration rollback/reapplication succeeded.
+
+The final release remains pending additional checks and team approval. No production-readiness or full academic-compliance claim is made.
+
+## Known Limitations
+
+Automated test results do not replace manual acceptance checks. Historical performance results and their limitations must be preserved. Trigram index verification does not establish universal endpoint performance improvement.
+## Security Scan Findings
+
+**Status:** OPEN — requires team review.
+
+Gitleaks 8.30.1 scanned 61 commits and identified 10 potential JWT findings.
+
+- Location: `load-tests/results/trigram-search/`
+- Source commit: `028952cbbc3756a6809784298476d4c5c9ff2dae`
+- Finding type: `jwt`
+- Number of findings: 10
+- Whether the tokens remain valid: Not verified
+- Whether the tokens belong exclusively to a test environment: Not verified
+
+The team has been notified.
+
+No repository files, benchmark evidence, or Git history were removed or rewritten.
+
+**Required follow-up:** Confirm the tokens' origin and validity. Revoke affected credentials or rotate signing keys if necessary, then document the resolution.
+
+A successful secret scan cannot be claimed until these findings are reviewed.
+### Docker Deployment Verification - 2026-11-26
+- Docker Compose configuration: PASS.
+- Backend and frontend images: Built successfully.
+- PostgreSQL: Up (healthy), port 5433.
+- Backend: Up (healthy), port 3000.
+- Frontend: Up, port 5173.
+- API smoke test: HTTP 401 Unauthorized on protected /api/v1/villages (expected without authentication).
+

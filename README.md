@@ -275,3 +275,7 @@ Independent local SQL execution-plan verification has also been completed throug
 Clean Docker deployment, database migrations, health checks, and rate limiting have been verified. Docker-specific functional verification covering authentication, role-based authorization, village creation, and Arabic and English village search has also been completed successfully. Final team acceptance remains pending.
 
 Detailed results and verification evidence are available in the performance report and deployment guide.
+
+## Release Verification
+
+[Final Release Verification Report](docs/release-verification.md)

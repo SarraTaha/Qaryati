@@ -122,3 +122,6 @@ A successful secret scan cannot be claimed until these findings are reviewed.
 - Frontend: Up, port 5173.
 - API smoke test: HTTP 401 Unauthorized on protected /api/v1/villages (expected without authentication).
 
+
+### Security Risk Acceptance
+The team security owner or lead explicitly accepted the residual risk associated with the 10 historical JWT findings. The team reports these tokens are test-only and invalid; their invalidation was not independently verified. Findings remain documented for traceability.

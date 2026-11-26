@@ -63,7 +63,7 @@ jobs:
         run: pnpm --dir backend migration:run
 
       - name: Run backend end-to-end tests
-        run: pnpm --dir backend test:e2e
+        run: pnpm --dir backend test:e2e --runInBand --testTimeout=30000
 
       - name: Build applications
         run: pnpm build

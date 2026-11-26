@@ -57,19 +57,24 @@ On 2026-11-26, screenshots from Apidog Desktop confirmed:
 | Register a test viewer | 201, response validation passed |
 | Log in as the test viewer | 200, response validation passed |
 | Rotate the refresh token | 200, response validation passed |
+| Reuse the previous refresh token after rotation | 401, API rejected the old token. Apidog was still configured to validate against the 200 response |
 | List villages as the viewer | 200, response validation passed |
 | List villages without credentials | 401, response validation flagged the documented type of `message` |
 | List villages with empty query parameters as the viewer | 400, invalid input rejected |
+| `POST /api/v1/villages` as `VIEWER` | 403, `Insufficient permissions`, response validation passed. [Screenshot](evidence/403-forbidden-access.png) |
+| `GET /api/v1/villages/9223372036854775807` as `VIEWER` | 404, village not found, response validation passed. [Screenshot](evidence/404-resource-not-found.png) |
+| `POST /api/v1/villages` with `EDITOR` permission | 201, response validation passed. Created `Apidog QA Village 1126` with ID `3` in the isolated database. [Screenshot](evidence/201-editor-creation.png) |
 
-The error response schema now describes `message` as either a string or an
-array of strings, matching the observed 401 and 400 responses. Revalidation
-in Apidog against the exported correction is pending.
+Apidog Desktop re-imported `openapi.json` into the existing Qaryati module and
+reported one schema update. The error response schema accepts `message` as a
+string or an array of strings. The 403 and 404 responses confirmed the string
+variant after re-import. The earlier 400 and 401 responses were observed before
+that import.
 
 Separate local PowerShell requests on the isolated backend confirmed 403 for
 viewer creation, 400 for `page=0`, 404 for a missing village, and 201 for a
-disposable editor creating a village. Reading that created village returned 200. These results
-were produced outside Apidog. Apidog verification of forbidden writes, missing
-resources and a successful editor write remains pending.
+disposable editor creating a village. Reading the village created by that
+PowerShell test returned 200.
 The web client reported a CORS error on localhost. The desktop client reached
 the same URL successfully. Keep the test database isolated and redact tokens
 and passwords from any screenshots.
@@ -80,5 +85,4 @@ Use the generated OpenAPI contract and the isolated database instructions
 above for API verification. Read the [testing strategy](../engineering-decisions.md)
 for the serial E2E command and local results. Preserve the existing performance
 evidence in the [performance report](../performance-report.md). Before release,
-record the API-Dog evidence or instructor-approved substitute and verify the
-GitHub checks and team review on PR #26.
+verify the GitHub checks and team review on PR #26.

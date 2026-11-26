@@ -1,7 +1,7 @@
 # Database ERD
 
 This diagram follows the TypeORM migrations through
-`1761630000000-add-population-conflicts-and-audit-expansion.ts`.
+[`1761640000000-add-village-trigram-indexes.ts`](../../backend/src/database/migrations/1761640000000-add-village-trigram-indexes.ts).
 
 ```mermaid
 erDiagram
@@ -23,13 +23,18 @@ erDiagram
   VILLAGES ||--o{ VILLAGE_FACILITIES : facilities
   VILLAGES ||--o{ VILLAGE_GEOGRAPHIC_RELATIONSHIPS : source
   VILLAGES |o--o{ VILLAGE_GEOGRAPHIC_RELATIONSHIPS : target
-  SOURCES ||--o{ POPULATION_RECORDS : supports
-  SOURCES ||--o{ VILLAGE_HISTORIES : supports
-  SOURCES ||--o{ VILLAGE_HISTORICAL_EVENTS : supports
-  SOURCES ||--o{ VILLAGE_CULTURAL_HERITAGE : supports
-  SOURCES ||--o{ VILLAGE_LANDMARKS : supports
+  SOURCES |o--o{ POPULATION_RECORDS : supports
+  SOURCES |o--o{ VILLAGE_HISTORIES : supports
+  SOURCES |o--o{ VILLAGE_HISTORICAL_EVENTS : supports
+  SOURCES |o--o{ VILLAGE_CULTURAL_HERITAGE : supports
+  SOURCES |o--o{ VILLAGE_LANDMARKS : supports
+  USERS |o--o{ POPULATION_RECORDS : reviews
+  USERS |o--o{ VILLAGE_HISTORIES : reviews
+  USERS |o--o{ VILLAGE_HISTORICAL_EVENTS : reviews
+  USERS |o--o{ VILLAGE_CULTURAL_HERITAGE : reviews
+  USERS |o--o{ VILLAGE_LANDMARKS : reviews
   VILLAGES ||--o{ POPULATION_CONFLICTS : fact
-  POPULATION_CONFLICTS ||--|{ POPULATION_CONFLICT_CLAIMS : groups
+  POPULATION_CONFLICTS ||--o{ POPULATION_CONFLICT_CLAIMS : groups
   POPULATION_RECORDS ||--o| POPULATION_CONFLICT_CLAIMS : member
   POPULATION_RECORDS |o--o{ POPULATION_CONFLICTS : accepted_claim
   USERS |o--o{ POPULATION_CONFLICTS : resolves
@@ -89,7 +94,11 @@ The alternative-name table has its own primary key and a required village
 foreign key. Its unique index combines village, normalized name, type and
 language. Identity audit references actor and target users. Domain audit has
 an actor FK and an index on the logical entity type and ID. The five verified
-record types have nullable reviewer and source foreign keys.
+record types have nullable reviewer and source foreign keys. The verification
+status requires a reviewer for verified and rejected records. The conflict
+status requires an accepted claim and resolver for resolved conflicts. The
+membership foreign key requires a conflict for each claim, while the database
+allows a conflict row to exist before its claim rows are inserted.
 
 The [trigram migration](../../backend/src/database/migrations/1761640000000-add-village-trigram-indexes.ts)
 enables PostgreSQL's `pg_trgm` extension and adds three GIN indexes using

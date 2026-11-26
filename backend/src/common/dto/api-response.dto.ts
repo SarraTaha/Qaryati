@@ -5,7 +5,10 @@ export class ErrorResponseDto {
   @ApiProperty({ example: 400 })
   statusCode!: number;
 
-  @ApiProperty({ example: 'Validation failed' })
+  @ApiProperty({
+    example: 'Unauthorized',
+    oneOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }],
+  })
   message!: string | string[];
 
   @ApiProperty({ example: 'Bad Request' })

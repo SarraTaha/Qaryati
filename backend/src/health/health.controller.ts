@@ -16,7 +16,19 @@ export class HealthController {
 
   @Get()
   @ApiOperation({ summary: 'Check API and database availability' })
-  @ApiOkResponse({ description: 'The API and database are available.' })
+  @ApiOkResponse({
+    description: 'The API and database are available.',
+    schema: {
+      type: 'object',
+      required: ['status', 'service', 'database', 'timestamp'],
+      properties: {
+        status: { type: 'string', enum: ['ok'] },
+        service: { type: 'string', enum: ['qaryati-api'] },
+        database: { type: 'string', enum: ['up'] },
+        timestamp: { type: 'string', format: 'date-time' },
+      },
+    },
+  })
   async getHealth(): Promise<HealthResponse> {
     try {
       await this.dataSource.query('SELECT 1');

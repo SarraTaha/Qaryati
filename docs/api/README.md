@@ -43,11 +43,36 @@ for the assignment's village retrieval scenario.
 The [authentication suite](../../backend/test/auth.e2e-spec.ts) covers login,
 refresh rotation and logout. The [village suite](../../backend/test/villages.e2e-spec.ts)
 covers authenticated reads and writes and representative error responses. These
-checks use Supertest. API-Dog import, execution and screenshots remain pending.
-API-Dog has desktop and web workflows. This verification has no confirmed
-API-Dog workspace or import result. The web app requires an interactive
-JavaScript session. An instructor decision is still needed
-before submitting the generated spec and automated evidence as a substitute.
+checks use Supertest. On 2026-11-25, Apidog reported a successful import
+with 49 endpoint/Markdown entries, 38 schemas and one security scheme.
+Apidog Desktop sent `GET /api/v1/health` to the isolated local backend and
+received HTTP 200 with `status: ok` and `database: up`. Its validation panel
+flagged a missing response body schema. The health Swagger annotation now
+describes the JSON body. Re-import the updated spec and repeat validation.
+On 2026-11-26, screenshots from Apidog Desktop confirmed:
+
+| Request | Observed result |
+| --- | --- |
+| Health after importing the updated schema | 200, response validation passed |
+| Register a test viewer | 201, response validation passed |
+| Log in as the test viewer | 200, response validation passed |
+| Rotate the refresh token | 200, response validation passed |
+| List villages as the viewer | 200, response validation passed |
+| List villages without credentials | 401, response validation flagged the documented type of `message` |
+| List villages with empty query parameters as the viewer | 400, invalid input rejected |
+
+The error response schema now describes `message` as either a string or an
+array of strings, matching the observed 401 and 400 responses. Revalidation
+in Apidog against the exported correction is pending.
+
+Separate local PowerShell requests on the isolated backend confirmed 403 for
+viewer creation, 400 for `page=0`, 404 for a missing village, and 201 for a
+disposable editor creating a village. Reading that created village returned 200. These results
+were produced outside Apidog. Apidog verification of forbidden writes, missing
+resources and a successful editor write remains pending.
+The web client reported a CORS error on localhost. The desktop client reached
+the same URL successfully. Keep the test database isolated and redact tokens
+and passwords from any screenshots.
 
 ## Student 4 handover
 

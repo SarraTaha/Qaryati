@@ -524,7 +524,44 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "The API and database are available."
+            "description": "The API and database are available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "service",
+                    "database",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "service": {
+                      "type": "string",
+                      "enum": [
+                        "qaryati-api"
+                      ]
+                    },
+                    "database": {
+                      "type": "string",
+                      "enum": [
+                        "up"
+                      ]
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "summary": "Check API and database availability",
@@ -3923,8 +3960,18 @@
             "example": 400
           },
           "message": {
-            "type": "object",
-            "example": "Validation failed"
+            "example": "Unauthorized",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
           },
           "error": {
             "type": "string",

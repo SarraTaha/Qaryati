@@ -96,7 +96,7 @@ The final release remains pending additional checks and team approval. No produc
 Automated test results do not replace manual acceptance checks. Historical performance results and their limitations must be preserved. Trigram index verification does not establish universal endpoint performance improvement.
 ## Security Scan Findings
 
-**Status:** OPEN — requires team review.
+**Status:** Team-reviewed; technical token invalidation not independently verified.
 
 Gitleaks 8.30.1 scanned 61 commits and identified 10 potential JWT findings.
 
@@ -104,8 +104,8 @@ Gitleaks 8.30.1 scanned 61 commits and identified 10 potential JWT findings.
 - Source commit: `028952cbbc3756a6809784298476d4c5c9ff2dae`
 - Finding type: `jwt`
 - Number of findings: 10
-- Whether the tokens remain valid: Not verified
-- Whether the tokens belong exclusively to a test environment: Not verified
+- Whether the tokens remain valid: Team reports tokens are invalid; not independently verified
+- Whether the tokens belong exclusively to a test environment: Team confirms test-only tokens; not independently verified
 
 The team has been notified.
 

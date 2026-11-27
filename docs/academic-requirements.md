@@ -1,4 +1,4 @@
-﻿# Academic Requirements Verification — Fall 2026
+# Academic Requirements Verification — Fall 2026
 
 Source: Qaryati — Advanced Software Engineering, Fall 2026,
 Dr. Amjad AbuHassan. Deadline: 2026-12-01.
@@ -8,9 +8,9 @@ Dr. Amjad AbuHassan. Deadline: 2026-12-01.
 | Structured village identity, names, governorates | `backend/test/villages.e2e-spec.ts` | Tested |
 | Search, sorting, filtering, pagination | `backend/test/villages.e2e-spec.ts` | Tested |
 | Geography and relationships | `backend/test/village-relationships.e2e-spec.ts` | Tested |
-| Historical population records | `backend/src/population/` | Implemented; detailed evidence review pending |
+| Historical population records | `backend/src/population/population.service.spec.ts` | Verified by existing unit tests |
 | History, heritage, landmarks | `backend/test/village-history-heritage.e2e-spec.ts` | Tested |
-| Agriculture, economy and facilities | `backend/src/agriculture/`, `backend/src/economy/`, `backend/src/facilities/` | Implemented; detailed evidence review pending |
+| Agriculture, economy and facilities | `backend/src/agriculture/agriculture.service.spec.ts`, `backend/src/economy/economy.service.spec.ts`, `backend/src/facilities/facilities.service.spec.ts` | Verified by existing unit tests |
 | External API and failure handling | `backend/test/geocoding.e2e-spec.ts`, `backend/src/integrations/geocoding/` | Tested |
 | Sources, verification, audit and conflicts | `backend/test/sources.e2e-spec.ts`, `backend/test/verification.e2e-spec.ts`, `backend/test/domain-audit.e2e-spec.ts`, `backend/test/population-conflicts.e2e-spec.ts` | Tested |
 | Authentication, RBAC and security | `backend/test/auth.e2e-spec.ts`, `docs/security.md` | Tested; historical JWT risk documented |
@@ -21,7 +21,7 @@ Dr. Amjad AbuHassan. Deadline: 2026-12-01.
 | Read-heavy and authenticated write-load tests | `load-tests/`, `docs/performance-report.md` | Evidence available |
 | Architecture and engineering decisions | `docs/architecture.md`, `docs/adr/` | Seven ADR files present |
 | Git workflow and contributions | `docs/git-workflow.md` | Commits and PR merges documented; review approvals pending |
-| API-Dog or equivalent documentation | `docs/api/openapi.json`, API-Dog evidence noted in Git history | Final evidence cross-check pending |
+| API-Dog or equivalent documentation | `docs/api/openapi.json`, docs/api/README.md (Apidog verification, November 25-26, 2026) | Documented and verified |
 | Final approved release | PR #27 | Pending merge, release tag and archive |
 
 This checklist distinguishes verified evidence from items requiring final review.

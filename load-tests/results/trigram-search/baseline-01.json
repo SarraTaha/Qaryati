@@ -1,0 +1,394 @@
+{
+    "root_group": {
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "setup": {
+                "name": "setup",
+                "path": "::setup",
+                "id": "5c0f8025f7e0b6654089e5b00e950f1a",
+                "groups": {},
+                "checks": {
+                        "performance user login succeeded": {
+                            "id": "7c0962e67396f08090fa770345160cbd",
+                            "passes": 1,
+                            "fails": 0,
+                            "name": "performance user login succeeded",
+                            "path": "::setup::performance user login succeeded"
+                        },
+                        "login returned an access token": {
+                            "path": "::setup::login returned an access token",
+                            "id": "3704a7b8daa107153eb73927c7522faf",
+                            "passes": 1,
+                            "fails": 0,
+                            "name": "login returned an access token"
+                        }
+                    }
+            }
+        },
+        "checks": {
+            "list returned data or an expected 429": {
+                "name": "list returned data or an expected 429",
+                "path": "::list returned data or an expected 429",
+                "id": "195d47d28bdd3fe8364ecc391b0b1b87",
+                "passes": 1921,
+                "fails": 0
+            },
+            "list has paginated shape": {
+                "passes": 1921,
+                "fails": 0,
+                "name": "list has paginated shape",
+                "path": "::list has paginated shape",
+                "id": "c9769b4192280cc3f8c3d73a474be482"
+            },
+            "search succeeded or was rate limited": {
+                "name": "search succeeded or was rate limited",
+                "path": "::search succeeded or was rate limited",
+                "id": "7b8189f9e47ff140a7f537232045b17d",
+                "passes": 1921,
+                "fails": 0
+            },
+            "selective search succeeded or was rate limited": {
+                "id": "1a0b8648c6a1b75a61b99c3b1b35f343",
+                "passes": 1921,
+                "fails": 0,
+                "name": "selective search succeeded or was rate limited",
+                "path": "::selective search succeeded or was rate limited"
+            },
+            "selective search returned paginated results": {
+                "name": "selective search returned paginated results",
+                "path": "::selective search returned paginated results",
+                "id": "9352f3ebf73a7ccd9cf43b5f5d892e2c",
+                "passes": 1921,
+                "fails": 0
+            },
+            "medium search succeeded or was rate limited": {
+                "name": "medium search succeeded or was rate limited",
+                "path": "::medium search succeeded or was rate limited",
+                "id": "9f951af31df28f98b3b34ad6e4c9e7f5",
+                "passes": 1921,
+                "fails": 0
+            },
+            "medium search returned paginated results": {
+                "id": "167bd192048a70fbcda7768ccb98dad5",
+                "passes": 1921,
+                "fails": 0,
+                "name": "medium search returned paginated results",
+                "path": "::medium search returned paginated results"
+            },
+            "detail succeeded or was rate limited": {
+                "fails": 0,
+                "name": "detail succeeded or was rate limited",
+                "path": "::detail succeeded or was rate limited",
+                "id": "985574027ec5c576a1ab6e3e79da7af7",
+                "passes": 1921
+            },
+            "detail ID matches request": {
+                "fails": 0,
+                "name": "detail ID matches request",
+                "path": "::detail ID matches request",
+                "id": "bdd0d1561b3b96ac808901da8b5bb2ea",
+                "passes": 1921
+            }
+        },
+        "name": "",
+        "path": ""
+    },
+    "metrics": {
+        "http_req_sending": {
+            "avg": 0.0337080536067451,
+            "min": 0.00796,
+            "med": 0.02387,
+            "max": 0.839955,
+            "p(90)": 0.06795839999999999,
+            "p(95)": 0.07696419999999997
+        },
+        "checks": {
+            "passes": 17291,
+            "fails": 0,
+            "thresholds": {
+                "rate>0.99": false
+            },
+            "value": 1
+        },
+        "iterations": {
+            "count": 1921,
+            "rate": 15.908652198550946
+        },
+        "http_req_duration": {
+            "min": 6.990232,
+            "med": 114.664516,
+            "max": 278.403049,
+            "p(90)": 146.7664734,
+            "p(95)": 154.55891709999997,
+            "avg": 84.70337130738,
+            "thresholds": {
+                "avg<500": false,
+                "p(95)<1000": false
+            }
+        },
+        "http_req_receiving": {
+            "med": 0.183937,
+            "max": 7.049979,
+            "p(90)": 0.4210607999999998,
+            "p(95)": 0.7986417999999998,
+            "avg": 0.259945754345789,
+            "min": 0.026499
+        },
+        "http_req_duration{endpoint:villages-search-medium}": {
+            "avg": 122.63682746538261,
+            "min": 70.964682,
+            "med": 123.759662,
+            "max": 195.729395,
+            "p(90)": 137.744507,
+            "p(95)": 145.701091,
+            "thresholds": {
+                "avg<500": false,
+                "p(95)<1000": false
+            }
+        },
+        "genuine_error_rate": {
+            "passes": 0,
+            "fails": 9605,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_duration{endpoint:village-detail}": {
+            "med": 11.30494,
+            "max": 59.392619,
+            "p(90)": 15.901648,
+            "p(95)": 17.718881,
+            "avg": 12.219715419052587,
+            "min": 6.990232,
+            "thresholds": {
+                "p(95)<1000": false,
+                "avg<500": false
+            }
+        },
+        "http_req_duration{endpoint:villages-search}": {
+            "min": 81.592132,
+            "med": 143.180968,
+            "max": 278.403049,
+            "p(90)": 160.768978,
+            "p(95)": 171.607075,
+            "avg": 142.3122001842791,
+            "thresholds": {
+                "avg<500": false,
+                "p(95)<1000": false
+            }
+        },
+        "http_req_blocked": {
+            "med": 0.007483,
+            "max": 9.775749,
+            "p(90)": 0.010754799999999998,
+            "p(95)": 0.012555999999999989,
+            "avg": 0.01786869345269066,
+            "min": 0.001972
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 9607,
+            "value": 0
+        },
+        "http_reqs": {
+            "rate": 79.55982387895833,
+            "count": 9607
+        },
+        "vus_max": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "rate_limit_rate": {
+            "passes": 0,
+            "fails": 9605,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "http_req_connecting": {
+            "avg": 0.008898700010409075,
+            "min": 0,
+            "med": 0,
+            "max": 9.728467,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_duration{endpoint:villages-search-selective}": {
+            "avg": 125.27325884799552,
+            "min": 71.493675,
+            "med": 126.328198,
+            "max": 198.209597,
+            "p(90)": 139.964681,
+            "p(95)": 149.105803,
+            "thresholds": {
+                "avg<500": false,
+                "p(95)<1000": false
+            }
+        },
+        "http_req_waiting": {
+            "p(90)": 146.4919952,
+            "p(95)": 154.2680442,
+            "avg": 84.4097174994276,
+            "min": 6.874249,
+            "med": 114.368604,
+            "max": 278.132979
+        },
+        "data_sent": {
+            "count": 4040121,
+            "rate": 33458.0321858729
+        },
+        "data_received": {
+            "count": 47517836,
+            "rate": 393516.25515449414
+        },
+        "iteration_duration": {
+            "p(95)": 694.201022,
+            "avg": 626.2034274419576,
+            "min": 506.124961,
+            "med": 623.594182,
+            "max": 1047.570789,
+            "p(90)": 666.380869
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 84.70337130738,
+            "min": 6.990232,
+            "med": 114.664516,
+            "max": 278.403049,
+            "p(90)": 146.7664734,
+            "p(95)": 154.55891709999997
+        },
+        "vus": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "http_req_tls_handshaking": {
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0
+        },
+        "http_req_duration{endpoint:villages-list}": {
+            "max": 191.67728,
+            "p(90)": 25.478894,
+            "p(95)": 29.159209,
+            "avg": 21.019131281103586,
+            "min": 12.362434,
+            "med": 19.101507,
+            "thresholds": {
+                "avg<500": false,
+                "p(95)<1000": false
+            }
+        }
+    },
+    "setup_data": {
+        "token": "[REDACTED]",
+        "villageIds": [
+            "10166",
+            "10167",
+            "10168",
+            "10169",
+            "10170",
+            "10171",
+            "10172",
+            "10173",
+            "10174",
+            "10175",
+            "10176",
+            "10177",
+            "10178",
+            "10179",
+            "10180",
+            "10181",
+            "10182",
+            "10183",
+            "10184",
+            "10185",
+            "10186",
+            "10187",
+            "10188",
+            "10189",
+            "10190",
+            "10191",
+            "10192",
+            "10193",
+            "10194",
+            "10195",
+            "10196",
+            "10197",
+            "10198",
+            "10199",
+            "10200",
+            "10201",
+            "10202",
+            "10203",
+            "10204",
+            "10205",
+            "10206",
+            "10207",
+            "10208",
+            "10209",
+            "10210",
+            "10211",
+            "10212",
+            "10213",
+            "10214",
+            "10215",
+            "10216",
+            "10217",
+            "10218",
+            "10219",
+            "10220",
+            "10221",
+            "10222",
+            "10223",
+            "10224",
+            "10225",
+            "10226",
+            "10227",
+            "10228",
+            "10229",
+            "10230",
+            "10231",
+            "10232",
+            "10233",
+            "10234",
+            "10235",
+            "10236",
+            "10237",
+            "10238",
+            "10239",
+            "10240",
+            "10241",
+            "10242",
+            "10243",
+            "10244",
+            "10245",
+            "10246",
+            "10247",
+            "10248",
+            "10249",
+            "10250",
+            "10251",
+            "10252",
+            "10253",
+            "10254",
+            "10255",
+            "10256",
+            "10257",
+            "10258",
+            "10259",
+            "10260",
+            "10261",
+            "10262",
+            "10263",
+            "10264",
+            "10265"
+        ]
+    }
+}

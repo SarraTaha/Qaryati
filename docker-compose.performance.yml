@@ -1,0 +1,10 @@
+# Isolated performance testing only.
+# Never use this override for production deployment.
+
+services:
+  backend:
+    environment:
+      NODE_ENV: test
+      DATABASE_POOL_SIZE: "10"
+      THROTTLE_TTL_MS: "60000"
+      THROTTLE_LIMIT: "10000"

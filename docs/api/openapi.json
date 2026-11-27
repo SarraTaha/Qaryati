@@ -1,0 +1,5019 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/auth/register": {
+      "post": {
+        "operationId": "AuthController_register",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email already registered.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Register a viewer account",
+        "tags": [
+          "authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "AuthController_login",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Log in with email and password",
+        "tags": [
+          "authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "operationId": "AuthController_refresh",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or expired refresh token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Rotate a refresh token",
+        "tags": [
+          "authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "AuthController_logout",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Refresh token revoked."
+          }
+        },
+        "summary": "Revoke a refresh token",
+        "tags": [
+          "authentication"
+        ]
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "AuthController_profile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicUserResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or stale access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get the authenticated user profile",
+        "tags": [
+          "authentication"
+        ]
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "operationId": "UsersController_findAll",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Object"
+                }
+              ]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Case-insensitive email or name search",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ADMIN",
+                "EDITOR",
+                "VIEWER"
+              ]
+            }
+          },
+          {
+            "name": "isActive",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginatedUsersResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or disabled access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Administrator role required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List users (admin only)",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/{id}/status": {
+      "patch": {
+        "operationId": "UsersController_setStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicUserResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or disabled access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Activate or deactivate a user (admin only)",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/users/{id}/roles/{role}": {
+      "put": {
+        "operationId": "UsersController_assignRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicUserResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or disabled access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Assign a role to a user (admin only)",
+        "tags": [
+          "users"
+        ]
+      },
+      "delete": {
+        "operationId": "UsersController_removeRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicUserResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or disabled access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove a role from a user (admin only)",
+        "tags": [
+          "users"
+        ]
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "operationId": "HealthController_getHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The API and database are available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "service",
+                    "database",
+                    "timestamp"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok"
+                      ]
+                    },
+                    "service": {
+                      "type": "string",
+                      "enum": [
+                        "qaryati-api"
+                      ]
+                    },
+                    "database": {
+                      "type": "string",
+                      "enum": [
+                        "up"
+                      ]
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check API and database availability",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/governorates": {
+      "get": {
+        "description": "Returns all governorates ordered by English name. Roles: ADMIN, EDITOR, VIEWER.",
+        "operationId": "GovernoratesController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GovernorateResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or disabled access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated user has no valid role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List governorates",
+        "tags": [
+          "governorates"
+        ]
+      }
+    },
+    "/api/v1/governorates/{id}": {
+      "get": {
+        "description": "Roles: ADMIN, EDITOR, VIEWER.",
+        "operationId": "GovernoratesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT identifier, sent as a string.",
+            "schema": {
+              "example": "11",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernorateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "id is not a valid positive BIGINT string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or disabled access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Authenticated user has no valid role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Governorate does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a governorate by ID",
+        "tags": [
+          "governorates"
+        ]
+      }
+    },
+    "/api/v1/villages": {
+      "post": {
+        "description": "Roles: ADMIN, EDITOR. latitude and longitude must be sent together or both omitted.",
+        "operationId": "VillagesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVillageDto"
+              },
+              "examples": {
+                "withCoordinates": {
+                  "summary": "Village with coordinates",
+                  "value": {
+                    "nameAr": "بيت أمر",
+                    "nameEn": "Beit Ummar",
+                    "governorateId": "11",
+                    "latitude": "31.620400",
+                    "longitude": "35.117100",
+                    "locationDescription": "North of Hebron, along the road to Bethlehem."
+                  }
+                },
+                "minimal": {
+                  "summary": "Minimal village",
+                  "value": {
+                    "nameAr": "بيت أمر",
+                    "governorateId": "11"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponseDto"
+                    }
+                  ],
+                  "example": {
+                    "statusCode": 400,
+                    "message": [
+                      "latitude must be a decimal between -90 and 90 with at most 6 decimal places",
+                      "governorateId must be a positive integer string between 1 and 9223372036854775807"
+                    ],
+                    "error": "Bad Request",
+                    "path": "/api/v1/villages",
+                    "timestamp": "2026-10-17T12:00:00.000Z",
+                    "correlationId": "d45d97c0-2584-44ee-8938-1cc24cc9541c"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or disabled access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ADMIN or EDITOR role required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The referenced governorate does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponseDto"
+                    }
+                  ],
+                  "example": {
+                    "statusCode": 422,
+                    "message": "'Governorate with id 999 does not exist'",
+                    "error": "Unprocessable Entity",
+                    "path": "/api/v1/villages",
+                    "timestamp": "2026-10-17T12:00:00.000Z",
+                    "correlationId": "d45d97c0-2584-44ee-8938-1cc24cc9541c"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a village",
+        "tags": [
+          "villages"
+        ]
+      },
+      "get": {
+        "description": "Roles: ADMIN, EDITOR, VIEWER. Searches Arabic, English and alternative names. BREAKING CHANGE: returns a paginated object instead of an array.",
+        "operationId": "VillagesController_findAll",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Name search, up to 150 characters.",
+            "schema": {
+              "maxLength": 150,
+              "example": "Beit",
+              "type": "string"
+            }
+          },
+          {
+            "name": "governorateId",
+            "required": false,
+            "in": "query",
+            "description": "Positive BIGINT governorate ID as a string.",
+            "schema": {
+              "example": "11",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number, minimum 1.",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Page size, 1 to 100.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "nameAr",
+                "nameEn",
+                "createdAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated villages; previously this endpoint returned a plain array.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "limit",
+                    "total",
+                    "totalPages"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/VillageResponseDto"
+                      }
+                    },
+                    "page": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "example": 10
+                    },
+                    "total": {
+                      "type": "integer",
+                      "example": 25
+                    },
+                    "totalPages": {
+                      "type": "integer",
+                      "example": 3
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid search, governorate, page, limit or sort parameters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or disabled access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No valid role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Search and list villages",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}": {
+      "patch": {
+        "description": "Roles: ADMIN, EDITOR. Only provided fields are updated. Latitude and longitude must be provided together when changing coordinates.",
+        "operationId": "VillagesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT identifier, sent as a string.",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVillageDto"
+              },
+              "examples": {
+                "updateNameOrigin": {
+                  "summary": "Update village name origin",
+                  "value": {
+                    "nameOrigin": "Named after a historical landmark."
+                  }
+                },
+                "updateDetails": {
+                  "summary": "Update village details",
+                  "value": {
+                    "nameEn": "Beit Ummar",
+                    "locationDescription": "North of Hebron."
+                  }
+                },
+                "updateCoordinates": {
+                  "summary": "Update both coordinates",
+                  "value": {
+                    "latitude": "31.620400",
+                    "longitude": "35.117100"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Village updated successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid village ID or request body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or disabled access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ADMIN or EDITOR role required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The referenced governorate does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a village",
+        "tags": [
+          "villages"
+        ]
+      },
+      "get": {
+        "description": "Roles: ADMIN, EDITOR, VIEWER.",
+        "operationId": "VillagesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT identifier, sent as a string.",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "id is not a valid BIGINT string.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponseDto"
+                    }
+                  ],
+                  "example": {
+                    "statusCode": 400,
+                    "message": "'id must be a positive integer string between 1 and 9223372036854775807'",
+                    "error": "Bad Request",
+                    "path": "/api/v1/villages/abc",
+                    "timestamp": "2026-10-17T12:00:00.000Z",
+                    "correlationId": "d45d97c0-2584-44ee-8938-1cc24cc9541c"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or disabled access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No valid role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorResponseDto"
+                    }
+                  ],
+                  "example": {
+                    "statusCode": 404,
+                    "message": "'Village with id 999 was not found'",
+                    "error": "Not Found",
+                    "path": "/api/v1/villages/999",
+                    "timestamp": "2026-10-17T12:00:00.000Z",
+                    "correlationId": "d45d97c0-2584-44ee-8938-1cc24cc9541c"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a village by ID",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{id}/names": {
+      "post": {
+        "description": "Roles: ADMIN, EDITOR. Add an alternative, historical, transliterated or former name to an existing village.",
+        "operationId": "VillagesController_addAlternativeName",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT village identifier.",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVillageAlternativeNameDto"
+              },
+              "examples": {
+                "transliteration": {
+                  "summary": "Add a transliterated name",
+                  "value": {
+                    "name": "Bayt Ummar",
+                    "nameType": "TRANSLITERATION",
+                    "languageCode": "en",
+                    "sourceReference": "Historical village records"
+                  }
+                },
+                "historical": {
+                  "summary": "Add a historical name",
+                  "value": {
+                    "name": "Old village name",
+                    "nameType": "HISTORICAL"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Alternative village name created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageAlternativeNameResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid village ID, name, type or language code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or disabled access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ADMIN or EDITOR role required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An equivalent name with the same type and language already exists for this village.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add an alternative village name",
+        "tags": [
+          "villages"
+        ]
+      },
+      "get": {
+        "description": "Roles: ADMIN, EDITOR, VIEWER. Names are sorted by type, name and ID.",
+        "operationId": "VillagesController_findAlternativeNames",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT village identifier.",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alternative names belonging to the village.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VillageAlternativeNameResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid village ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, or disabled access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No valid role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List alternative village names",
+        "tags": [
+          "villages"
+        ]
+      }
+    },
+    "/api/v1/villages/{villageId}/population": {
+      "post": {
+        "operationId": "PopulationController_create",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT village identifier",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePopulationRecordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PopulationRecordResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data or village ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ADMIN or EDITOR role required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Duplicate village, year, and source.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a population record for a village",
+        "tags": [
+          "population"
+        ]
+      },
+      "get": {
+        "description": "Returns all records by default. Optionally filter by verification status.",
+        "operationId": "PopulationController_findByVillage",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT village identifier",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Optional verification status filter",
+            "schema": {
+              "enum": [
+                "DRAFT",
+                "PENDING_REVIEW",
+                "VERIFIED",
+                "REJECTED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PopulationRecordResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid village ID or verification status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get population history for a village",
+        "tags": [
+          "population"
+        ]
+      }
+    },
+    "/api/v1/population-conflicts": {
+      "get": {
+        "operationId": "PopulationConflictsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Unresolved conflict groups with their claims."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List unresolved population conflicts",
+        "tags": [
+          "population-conflicts"
+        ]
+      }
+    },
+    "/api/v1/population-conflicts/{id}": {
+      "get": {
+        "operationId": "PopulationConflictsController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Conflict details."
+          },
+          "404": {
+            "description": "Conflict not found."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retrieve a population conflict and all preserved claims",
+        "tags": [
+          "population-conflicts"
+        ]
+      }
+    },
+    "/api/v1/population-conflicts/{id}/resolve": {
+      "post": {
+        "operationId": "PopulationConflictsController_resolve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolvePopulationConflictDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resolved conflict."
+          },
+          "403": {
+            "description": "ADMIN role required."
+          },
+          "404": {
+            "description": "Conflict not found."
+          },
+          "409": {
+            "description": "Conflict was already resolved."
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resolve a population conflict by accepting one claim",
+        "tags": [
+          "population-conflicts"
+        ]
+      }
+    },
+    "/api/v1/sources": {
+      "get": {
+        "description": "Roles: ADMIN, EDITOR, VIEWER. Returns a paginated object instead of a plain array.",
+        "operationId": "SourcesController_findAll",
+        "parameters": [
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Search source titles, references and publishers.",
+            "schema": {
+              "maxLength": 150,
+              "example": "Palestinian",
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number, starting from 1.",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "example": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of results per page, maximum 100.",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "sortBy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "title",
+                "sourceType",
+                "createdAt"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortOrder",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "ASC",
+                "DESC"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paginated source records.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items",
+                    "page",
+                    "limit",
+                    "total",
+                    "totalPages"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SourceResponseDto"
+                      }
+                    },
+                    "page": {
+                      "type": "integer",
+                      "example": 1
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "example": 10
+                    },
+                    "total": {
+                      "type": "integer",
+                      "example": 0
+                    },
+                    "totalPages": {
+                      "type": "integer",
+                      "example": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permissions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Search and list sources",
+        "tags": [
+          "sources"
+        ]
+      },
+      "post": {
+        "operationId": "SourcesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a source",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/v1/sources/{id}": {
+      "get": {
+        "operationId": "SourcesController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT source identifier",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a source by ID",
+        "tags": [
+          "sources"
+        ]
+      },
+      "patch": {
+        "operationId": "SourcesController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT source identifier",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSourceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update a source",
+        "tags": [
+          "sources"
+        ]
+      },
+      "delete": {
+        "operationId": "SourcesController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT source identifier",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Source deleted."
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Source is referenced by existing records.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Delete an unreferenced source",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/v1/villages/{villageId}/agricultural-products": {
+      "post": {
+        "operationId": "AgricultureController_create",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT village identifier",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAgriculturalProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgriculturalProduct"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input data or village ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ADMIN or EDITOR role required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add an agricultural product for a village",
+        "tags": [
+          "agriculture"
+        ]
+      },
+      "get": {
+        "operationId": "AgricultureController_findByVillage",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT village identifier",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgriculturalProduct"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid village ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get agricultural products for a village",
+        "tags": [
+          "agriculture"
+        ]
+      }
+    },
+    "/api/v1/villages/{villageId}/history": {
+      "get": {
+        "operationId": "HistoryController_get",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageHistory"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Read sourced village history (404 when not yet recorded)",
+        "tags": [
+          "history"
+        ]
+      },
+      "put": {
+        "operationId": "HistoryController_put",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertVillageHistoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageHistory"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create village historical overview (409 if already recorded; no silent replacement)",
+        "tags": [
+          "history"
+        ]
+      }
+    },
+    "/api/v1/villages/{villageId}/events": {
+      "post": {
+        "operationId": "HistoricalEventsController_create",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHistoricalEventDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricalEvent"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a historicalevent record for a village",
+        "tags": [
+          "events"
+        ]
+      },
+      "get": {
+        "operationId": "HistoricalEventsController_list",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "DRAFT",
+                "PENDING_REVIEW",
+                "VERIFIED",
+                "REJECTED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HistoricalEvent"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List village events records",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/v1/villages/{villageId}/landmarks": {
+      "post": {
+        "operationId": "LandmarksController_create",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLandmarkDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Landmark"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a landmark record for a village",
+        "tags": [
+          "landmarks"
+        ]
+      },
+      "get": {
+        "operationId": "LandmarksController_list",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "DRAFT",
+                "PENDING_REVIEW",
+                "VERIFIED",
+                "REJECTED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Landmark"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List village landmarks records",
+        "tags": [
+          "landmarks"
+        ]
+      }
+    },
+    "/api/v1/villages/{villageId}/heritage": {
+      "post": {
+        "operationId": "HeritageController_create",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCulturalHeritageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CulturalHeritage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a culturalheritage record for a village",
+        "tags": [
+          "heritage"
+        ]
+      },
+      "get": {
+        "operationId": "HeritageController_list",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "DRAFT",
+                "PENDING_REVIEW",
+                "VERIFIED",
+                "REJECTED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CulturalHeritage"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List village heritage records",
+        "tags": [
+          "heritage"
+        ]
+      }
+    },
+    "/api/v1/villages/{villageId}/economic-activities": {
+      "post": {
+        "operationId": "EconomyController_create",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEconomicActivityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Economic activity created"
+          },
+          "400": {
+            "description": "Invalid request data"
+          },
+          "404": {
+            "description": "Village not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create an economic activity for a village",
+        "tags": [
+          "economy"
+        ]
+      },
+      "get": {
+        "operationId": "EconomyController_findByVillage",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Economic activities retrieved"
+          },
+          "404": {
+            "description": "Village not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List economic activities for a village",
+        "tags": [
+          "economy"
+        ]
+      }
+    },
+    "/api/v1/villages/{villageId}/facilities": {
+      "post": {
+        "operationId": "FacilitiesController_create",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCommunityFacilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Facility created"
+          },
+          "400": {
+            "description": "Invalid request data"
+          },
+          "404": {
+            "description": "Village not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a community facility for a village",
+        "tags": [
+          "facilities"
+        ]
+      },
+      "get": {
+        "operationId": "FacilitiesController_findByVillage",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "required": false,
+            "in": "query",
+            "description": "Filter facilities by type",
+            "schema": {
+              "enum": [
+                "SCHOOL",
+                "CLINIC",
+                "LIBRARY",
+                "COMMUNITY_CENTER",
+                "PARK",
+                "SPORTS_FACILITY",
+                "OTHER"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Facilities retrieved"
+          },
+          "400": {
+            "description": "Invalid village ID or type"
+          },
+          "404": {
+            "description": "Village not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List community facilities for a village",
+        "tags": [
+          "facilities"
+        ]
+      }
+    },
+    "/api/v1/villages/{villageId}/relationships": {
+      "post": {
+        "description": "Creates a NEARBY or ADMINISTERED_BY relationship. Provide exactly one of relatedVillageId or relatedPlaceName. Requires ADMIN or EDITOR.",
+        "operationId": "VillageRelationshipsController_create",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT village identifier.",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVillageRelationshipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Relationship created successfully.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VillageRelationshipResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid ID, request body or relationship target.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ADMIN or EDITOR role required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village or related village does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An equivalent relationship already exists.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add a geographic or administrative village relationship",
+        "tags": [
+          "village-relationships"
+        ]
+      },
+      "get": {
+        "description": "Returns relationships using a parameterized native PostgreSQL query. Requires ADMIN, EDITOR or VIEWER.",
+        "operationId": "VillageRelationshipsController_findAll",
+        "parameters": [
+          {
+            "name": "villageId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "example": "1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Village relationships.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/VillageRelationshipResponseDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid village ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid access token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No valid role.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Village does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List geographic and administrative relationships for a village",
+        "tags": [
+          "village-relationships"
+        ]
+      }
+    },
+    "/api/v1/geocoding/search": {
+      "get": {
+        "description": "Read-only manual search. Does not update any village. Results are based on OpenStreetMap contributors. Do not use this endpoint for autocomplete or bulk geocoding.",
+        "operationId": "GeocodingController_search",
+        "parameters": [
+          {
+            "name": "query",
+            "required": true,
+            "in": "query",
+            "description": "Village or place name to search for. Search is manual, not autocomplete.",
+            "schema": {
+              "minLength": 2,
+              "maxLength": 150,
+              "example": "بيت أمر",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Normalized geocoding results; an empty array means no match.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "displayName",
+                      "latitude",
+                      "longitude",
+                      "provider",
+                      "externalId"
+                    ],
+                    "properties": {
+                      "displayName": {
+                        "type": "string",
+                        "example": "Hebron, Palestine"
+                      },
+                      "latitude": {
+                        "type": "number",
+                        "example": 31.5326
+                      },
+                      "longitude": {
+                        "type": "number",
+                        "example": 35.0998
+                      },
+                      "provider": {
+                        "type": "string",
+                        "example": "nominatim"
+                      },
+                      "externalId": {
+                        "type": "string",
+                        "example": "123456"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Query must be a string between 2 and 150 characters.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid JWT access token is required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "ADMIN, EDITOR, or VIEWER role required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Invalid response from the external provider.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "External provider unavailable, rate-limited, or temporarily busy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The external provider did not respond in time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Search places through an external geocoding provider",
+        "tags": [
+          "geocoding"
+        ]
+      }
+    },
+    "/api/v1/verification/{resource}/{id}/submit": {
+      "post": {
+        "description": "DRAFT â†’ PENDING_REVIEW. EDITOR or ADMIN.",
+        "operationId": "VerificationController_submit",
+        "parameters": [
+          {
+            "name": "resource",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "population",
+                "history",
+                "events",
+                "heritage",
+                "landmarks"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Positive BIGINT record ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submit a draft record for review",
+        "tags": [
+          "verification"
+        ]
+      }
+    },
+    "/api/v1/verification/{resource}/{id}/verify": {
+      "post": {
+        "description": "PENDING_REVIEW â†’ VERIFIED. ADMIN only. Requires a valid structured source.",
+        "operationId": "VerificationController_verify",
+        "parameters": [
+          {
+            "name": "resource",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "population",
+                "history",
+                "events",
+                "heritage",
+                "landmarks"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Verify a submitted record",
+        "tags": [
+          "verification"
+        ]
+      }
+    },
+    "/api/v1/verification/{resource}/{id}/reject": {
+      "post": {
+        "description": "PENDING_REVIEW â†’ REJECTED. ADMIN only.",
+        "operationId": "VerificationController_reject",
+        "parameters": [
+          {
+            "name": "resource",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "population",
+                "history",
+                "events",
+                "heritage",
+                "landmarks"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reject a submitted record",
+        "tags": [
+          "verification"
+        ]
+      }
+    },
+    "/api/v1/verification/{resource}/{id}/revise": {
+      "post": {
+        "description": "REJECTED â†’ DRAFT. EDITOR or ADMIN.",
+        "operationId": "VerificationController_revise",
+        "parameters": [
+          {
+            "name": "resource",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "population",
+                "history",
+                "events",
+                "heritage",
+                "landmarks"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Return a rejected record to draft",
+        "tags": [
+          "verification"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "Qaryati API",
+    "description": "Structured knowledge platform for Palestinian villages",
+    "version": "1",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      }
+    },
+    "schemas": {
+      "RegisterDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "afnan@example.com"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Afnan Ratroot"
+          },
+          "password": {
+            "type": "string",
+            "example": "StrongPass123!",
+            "minLength": 10
+          }
+        },
+        "required": [
+          "email",
+          "fullName",
+          "password"
+        ]
+      },
+      "PublicUserResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "9223372036854775806"
+          },
+          "email": {
+            "type": "string",
+            "example": "afnan@example.com"
+          },
+          "fullName": {
+            "type": "string",
+            "example": "Afnan"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "ADMIN",
+                "EDITOR",
+                "VIEWER"
+              ]
+            }
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "fullName",
+          "roles",
+          "isActive"
+        ]
+      },
+      "AuthResponseDto": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string",
+            "example": "Bearer"
+          },
+          "user": {
+            "$ref": "#/components/schemas/PublicUserResponseDto"
+          }
+        },
+        "required": [
+          "accessToken",
+          "refreshToken",
+          "tokenType",
+          "user"
+        ]
+      },
+      "ErrorResponseDto": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "number",
+            "example": 400
+          },
+          "message": {
+            "example": "Unauthorized",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
+          },
+          "error": {
+            "type": "string",
+            "example": "Bad Request"
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/users"
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-10-17T12:00:00.000Z"
+          },
+          "correlationId": {
+            "type": "string",
+            "example": "d45d97c0-2584-44ee-8938-1cc24cc9541c"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message",
+          "error",
+          "path",
+          "timestamp",
+          "correlationId"
+        ]
+      },
+      "LoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "afnan@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "StrongPass123!"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "RefreshTokenDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaque refresh token returned by login or refresh"
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "Object": {
+        "type": "object",
+        "properties": {}
+      },
+      "PaginationMetaDto": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "number",
+            "example": 1
+          },
+          "limit": {
+            "type": "number",
+            "example": 20
+          },
+          "total": {
+            "type": "number",
+            "example": 42
+          },
+          "totalPages": {
+            "type": "number",
+            "example": 3
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total",
+          "totalPages"
+        ]
+      },
+      "PaginatedUsersResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicUserResponseDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PaginationMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "UpdateUserStatusDto": {
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean",
+            "example": false
+          }
+        },
+        "required": [
+          "isActive"
+        ]
+      },
+      "GovernorateResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "BIGINT identifier, serialized as a string.",
+            "example": "11"
+          },
+          "nameAr": {
+            "type": "string",
+            "example": "الخليل"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Hebron"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "VillageResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "BIGINT identifier, serialized as a string.",
+            "example": "1"
+          },
+          "nameAr": {
+            "type": "string",
+            "example": "بيت أمر"
+          },
+          "nameEn": {
+            "type": "string",
+            "nullable": true,
+            "example": "Beit Ummar"
+          },
+          "nameOrigin": {
+            "type": "string",
+            "nullable": true,
+            "description": "Origin or meaning of the village name.",
+            "example": "Named after a historical landmark."
+          },
+          "governorateId": {
+            "type": "string",
+            "description": "BIGINT identifier as a string.",
+            "example": "11"
+          },
+          "latitude": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal string (6 places) so precision is never lost.",
+            "example": "31.620400"
+          },
+          "longitude": {
+            "type": "string",
+            "nullable": true,
+            "description": "Decimal string (6 places) so precision is never lost.",
+            "example": "35.117100"
+          },
+          "locationDescription": {
+            "type": "string",
+            "nullable": true,
+            "example": "North of Hebron, along the road to Bethlehem."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "nameOrigin",
+          "governorateId",
+          "latitude",
+          "longitude",
+          "locationDescription",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateVillageDto": {
+        "type": "object",
+        "properties": {
+          "nameAr": {
+            "type": "string",
+            "description": "Current Arabic name of the village.",
+            "example": "بيت أمر",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "nameEn": {
+            "type": "string",
+            "description": "English representation of the name, when available.",
+            "example": "Beit Ummar",
+            "maxLength": 150
+          },
+          "governorateId": {
+            "type": "string",
+            "description": "Existing governorate ID. Send it as a string, not a JSON number.",
+            "example": "11",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "latitude": {
+            "type": "string",
+            "description": "Latitude in [-90, 90], max 6 decimals. Must be sent together with longitude.",
+            "example": "31.620400"
+          },
+          "longitude": {
+            "type": "string",
+            "description": "Longitude in [-180, 180], max 6 decimals. Must be sent together with latitude.",
+            "example": "35.117100"
+          },
+          "locationDescription": {
+            "type": "string",
+            "description": "Free-text description of where the village is located.",
+            "example": "North of Hebron, along the road to Bethlehem.",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "nameAr",
+          "governorateId"
+        ]
+      },
+      "UpdateVillageDto": {
+        "type": "object",
+        "properties": {
+          "nameAr": {
+            "type": "string",
+            "description": "Current Arabic name of the village.",
+            "example": "بيت أمر",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "nameEn": {
+            "type": "string",
+            "description": "English representation of the name, when available.",
+            "example": "Beit Ummar",
+            "maxLength": 150
+          },
+          "governorateId": {
+            "type": "string",
+            "description": "Existing governorate ID. Send it as a string, not a JSON number.",
+            "example": "11",
+            "pattern": "^[1-9][0-9]{0,18}$"
+          },
+          "locationDescription": {
+            "type": "string",
+            "description": "Free-text description of where the village is located.",
+            "example": "North of Hebron, along the road to Bethlehem.",
+            "maxLength": 2000
+          },
+          "latitude": {
+            "type": "string",
+            "description": "Latitude in [-90, 90], max 6 decimals. Must be sent together with longitude.",
+            "example": "31.620400"
+          },
+          "longitude": {
+            "type": "string",
+            "description": "Longitude in [-180, 180], max 6 decimals. Must be sent together with latitude.",
+            "example": "35.117100"
+          },
+          "nameOrigin": {
+            "type": "object",
+            "description": "Origin or meaning of the village name.",
+            "example": "Named after a historical landmark.",
+            "maxLength": 2000,
+            "nullable": true
+          }
+        }
+      },
+      "CreateVillageAlternativeNameDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Alternative or historical name of the village.",
+            "example": "Bayt Ummar",
+            "minLength": 1,
+            "maxLength": 150
+          },
+          "nameType": {
+            "type": "string",
+            "enum": [
+              "ALTERNATIVE",
+              "HISTORICAL",
+              "TRANSLITERATION",
+              "FORMER"
+            ],
+            "example": "TRANSLITERATION"
+          },
+          "languageCode": {
+            "type": "string",
+            "description": "Optional language code, such as ar, en or ar-PS.",
+            "example": "en"
+          },
+          "sourceReference": {
+            "type": "string",
+            "description": "Reference documenting the alternative name.",
+            "example": "Historical village records",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "name",
+          "nameType"
+        ]
+      },
+      "VillageAlternativeNameResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "BIGINT identifier returned as a string.",
+            "example": "1"
+          },
+          "villageId": {
+            "type": "string",
+            "description": "Village BIGINT identifier returned as a string.",
+            "example": "1"
+          },
+          "name": {
+            "type": "string",
+            "example": "Bayt Ummar"
+          },
+          "nameType": {
+            "type": "string",
+            "enum": [
+              "ALTERNATIVE",
+              "HISTORICAL",
+              "TRANSLITERATION",
+              "FORMER"
+            ],
+            "example": "TRANSLITERATION"
+          },
+          "languageCode": {
+            "type": "string",
+            "nullable": true,
+            "example": "en"
+          },
+          "sourceReference": {
+            "type": "string",
+            "nullable": true,
+            "example": "Historical village records"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "villageId",
+          "name",
+          "nameType",
+          "languageCode",
+          "sourceReference",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreatePopulationRecordDto": {
+        "type": "object",
+        "properties": {
+          "referenceYear": {
+            "type": "number",
+            "description": "Year of the population record",
+            "example": 2020,
+            "minimum": 1800,
+            "maximum": 2100
+          },
+          "population": {
+            "type": "number",
+            "description": "Number of people living in the village",
+            "example": 1500,
+            "minimum": 1
+          },
+          "sourceReference": {
+            "type": "string",
+            "description": "Reference or source of the population data",
+            "example": "PCBS Census Report"
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "Optional source ID (positive BIGINT as a string)",
+            "example": "1"
+          }
+        },
+        "required": [
+          "referenceYear",
+          "population",
+          "sourceReference"
+        ]
+      },
+      "PopulationRecordResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Population record ID as a string",
+            "example": "1"
+          },
+          "villageId": {
+            "type": "string",
+            "description": "Village ID as a string",
+            "example": "5"
+          },
+          "referenceYear": {
+            "type": "number",
+            "example": 2020
+          },
+          "population": {
+            "type": "number",
+            "example": 1500
+          },
+          "sourceReference": {
+            "type": "string",
+            "example": "PCBS Census Report"
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "Linked structured source ID",
+            "example": "1",
+            "nullable": true
+          },
+          "verificationStatus": {
+            "type": "string",
+            "description": "Current verification status",
+            "enum": [
+              "DRAFT",
+              "PENDING_REVIEW",
+              "VERIFIED",
+              "REJECTED"
+            ],
+            "example": "DRAFT"
+          },
+          "reviewedByUserId": {
+            "type": "string",
+            "description": "Reviewer user ID",
+            "nullable": true
+          },
+          "reviewedAt": {
+            "type": "string",
+            "description": "Review timestamp",
+            "format": "date-time",
+            "nullable": true
+          },
+          "rejectionReason": {
+            "type": "string",
+            "description": "Rejection reason",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "villageId",
+          "referenceYear",
+          "population",
+          "sourceReference",
+          "verificationStatus",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "ResolvePopulationConflictDto": {
+        "type": "object",
+        "properties": {
+          "acceptedClaimId": {
+            "type": "string",
+            "example": "12",
+            "description": "Accepted population record ID"
+          },
+          "resolutionNote": {
+            "type": "string",
+            "example": "Accepted after comparing the cited census sources."
+          }
+        },
+        "required": [
+          "acceptedClaimId",
+          "resolutionNote"
+        ]
+      },
+      "SourceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "1"
+          },
+          "title": {
+            "type": "string",
+            "example": "PCBS Population Census 2017"
+          },
+          "sourceType": {
+            "type": "string",
+            "example": "REPORT"
+          },
+          "url": {
+            "type": "object",
+            "example": "https://www.pcbs.gov.ps/",
+            "nullable": true
+          },
+          "reference": {
+            "type": "object",
+            "example": "Population Census Report, 2017",
+            "nullable": true
+          },
+          "authorPublisher": {
+            "type": "object",
+            "example": "Palestinian Central Bureau of Statistics",
+            "nullable": true
+          },
+          "publicationYear": {
+            "type": "object",
+            "example": 2017,
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "sourceType",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "CreateSourceDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "PCBS Population Census 2017"
+          },
+          "sourceType": {
+            "type": "string",
+            "example": "REPORT"
+          },
+          "url": {
+            "type": "object",
+            "example": "https://www.pcbs.gov.ps/"
+          },
+          "reference": {
+            "type": "object",
+            "example": "Population Census Report, 2017"
+          },
+          "authorPublisher": {
+            "type": "object",
+            "example": "Palestinian Central Bureau of Statistics"
+          },
+          "publicationYear": {
+            "type": "object",
+            "example": 2017,
+            "minimum": 1,
+            "maximum": 2100
+          }
+        },
+        "required": [
+          "title",
+          "sourceType"
+        ]
+      },
+      "UpdateSourceDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "PCBS Population Census 2017"
+          },
+          "sourceType": {
+            "type": "string",
+            "example": "REPORT"
+          },
+          "url": {
+            "type": "object",
+            "example": "https://www.pcbs.gov.ps/"
+          },
+          "reference": {
+            "type": "object",
+            "example": "Population Census Report, 2017"
+          },
+          "authorPublisher": {
+            "type": "object",
+            "example": "Palestinian Central Bureau of Statistics"
+          },
+          "publicationYear": {
+            "type": "object",
+            "example": 2017,
+            "minimum": 1,
+            "maximum": 2100
+          }
+        }
+      },
+      "CreateAgriculturalProductDto": {
+        "type": "object",
+        "properties": {
+          "nameAr": {
+            "type": "string",
+            "example": "زيتون",
+            "description": "اسم المحصول باللغة العربية"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Olives",
+            "description": "اسم المحصول باللغة الإنجليزية"
+          },
+          "description": {
+            "type": "string",
+            "example": "من أهم المحاصيل الزراعية في القرية",
+            "description": "وصف المحصول الزراعي"
+          },
+          "sourceReference": {
+            "type": "string",
+            "example": "وزارة الزراعة الفلسطينية",
+            "description": "مصدر معلومات المحصول الزراعي"
+          }
+        },
+        "required": [
+          "nameAr"
+        ]
+      },
+      "AgriculturalProduct": {
+        "type": "object",
+        "properties": {}
+      },
+      "VillageHistory": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpsertVillageHistoryDto": {
+        "type": "object",
+        "properties": {
+          "overview": {
+            "type": "string",
+            "example": "Documented overview of the village history"
+          },
+          "sourceReference": {
+            "type": "string",
+            "example": "Palestinian historical archive, document 42"
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "Optional linked source ID (positive BIGINT as a string)",
+            "example": "1"
+          }
+        },
+        "required": [
+          "overview",
+          "sourceReference"
+        ]
+      },
+      "CreateHistoricalEventDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "A historical event"
+          },
+          "description": {
+            "type": "string",
+            "example": "Documented account"
+          },
+          "eventDate": {
+            "type": "object",
+            "example": "1948-05-15"
+          },
+          "referenceYear": {
+            "type": "object",
+            "example": 1948
+          },
+          "dateDescription": {
+            "type": "object",
+            "example": "Early twentieth century"
+          },
+          "sourceReference": {
+            "type": "string",
+            "example": "Archive catalogue reference"
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "Optional linked source ID (positive BIGINT as a string)",
+            "example": "1"
+          }
+        },
+        "required": [
+          "title",
+          "description",
+          "sourceReference"
+        ]
+      },
+      "HistoricalEvent": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateLandmarkDto": {
+        "type": "object",
+        "properties": {
+          "nameAr": {
+            "type": "string",
+            "example": "Ø¹ÙŠÙ† Ø§Ù„Ù‚Ø±ÙŠØ©"
+          },
+          "nameEn": {
+            "type": "object",
+            "example": "Village Spring"
+          },
+          "landmarkType": {
+            "type": "string",
+            "example": "SPRING"
+          },
+          "description": {
+            "type": "object",
+            "example": "Documented account"
+          },
+          "latitude": {
+            "type": "object",
+            "example": "31.500000"
+          },
+          "longitude": {
+            "type": "object",
+            "example": "35.250000"
+          },
+          "sourceReference": {
+            "type": "string",
+            "example": "Archive catalogue reference"
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "Optional linked source ID (positive BIGINT as a string)",
+            "example": "1"
+          }
+        },
+        "required": [
+          "nameAr",
+          "landmarkType",
+          "sourceReference"
+        ]
+      },
+      "Landmark": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateCulturalHeritageDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "A historical event"
+          },
+          "heritageType": {
+            "type": "string",
+            "example": "TRADITION"
+          },
+          "description": {
+            "type": "string",
+            "example": "Documented account"
+          },
+          "sourceReference": {
+            "type": "string",
+            "example": "Archive catalogue reference"
+          },
+          "sourceId": {
+            "type": "string",
+            "description": "Optional linked source ID (positive BIGINT as a string)",
+            "example": "1"
+          }
+        },
+        "required": [
+          "title",
+          "heritageType",
+          "description",
+          "sourceReference"
+        ]
+      },
+      "CulturalHeritage": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateEconomicActivityDto": {
+        "type": "object",
+        "properties": {
+          "nameAr": {
+            "type": "string",
+            "example": "صناعة الصابون"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Soap making"
+          },
+          "activityType": {
+            "type": "string",
+            "enum": [
+              "LOCAL_INDUSTRY",
+              "TRADITIONAL_CRAFT",
+              "TRADE",
+              "TOURISM",
+              "SERVICES",
+              "OTHER"
+            ],
+            "example": "LOCAL_INDUSTRY"
+          },
+          "description": {
+            "type": "string",
+            "example": "Traditional local soap production"
+          },
+          "sourceReference": {
+            "type": "string",
+            "example": "Local municipality records"
+          }
+        },
+        "required": [
+          "nameAr",
+          "activityType"
+        ]
+      },
+      "CreateCommunityFacilityDto": {
+        "type": "object",
+        "properties": {
+          "nameAr": {
+            "type": "string",
+            "example": "مدرسة القرية"
+          },
+          "nameEn": {
+            "type": "string",
+            "example": "Village School"
+          },
+          "facilityType": {
+            "type": "string",
+            "enum": [
+              "SCHOOL",
+              "CLINIC",
+              "LIBRARY",
+              "COMMUNITY_CENTER",
+              "PARK",
+              "SPORTS_FACILITY",
+              "OTHER"
+            ],
+            "example": "SCHOOL"
+          },
+          "description": {
+            "type": "string",
+            "example": "A public school serving the village"
+          },
+          "latitude": {
+            "type": "string",
+            "example": "31.500000",
+            "description": "Decimal string with up to 6 decimal places"
+          },
+          "longitude": {
+            "type": "string",
+            "example": "35.250000",
+            "description": "Decimal string with up to 6 decimal places"
+          },
+          "sourceReference": {
+            "type": "string",
+            "example": "Local municipality records"
+          }
+        },
+        "required": [
+          "nameAr",
+          "facilityType"
+        ]
+      },
+      "CreateVillageRelationshipDto": {
+        "type": "object",
+        "properties": {
+          "relationshipType": {
+            "type": "string",
+            "description": "Type of geographic or administrative relationship.",
+            "enum": [
+              "NEARBY",
+              "ADMINISTERED_BY"
+            ],
+            "example": "NEARBY"
+          },
+          "relatedVillageId": {
+            "type": "string",
+            "description": "ID of another village already registered in Qaryati. Provide either this field or relatedPlaceName.",
+            "example": "12"
+          },
+          "relatedPlaceName": {
+            "type": "string",
+            "description": "Name of a nearby locality, city or local council that is not represented by a village ID.",
+            "example": "Nablus",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "relationshipType"
+        ]
+      },
+      "VillageRelationshipResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "1"
+          },
+          "villageId": {
+            "type": "string",
+            "example": "5"
+          },
+          "relatedVillageId": {
+            "type": "string",
+            "example": "12",
+            "nullable": true
+          },
+          "relatedPlaceName": {
+            "type": "object",
+            "example": "Nablus",
+            "nullable": true
+          },
+          "relationshipType": {
+            "type": "string",
+            "enum": [
+              "NEARBY",
+              "ADMINISTERED_BY"
+            ],
+            "example": "NEARBY"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "example": "2026-10-24T12:00:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "villageId",
+          "relationshipType",
+          "createdAt"
+        ]
+      },
+      "VerificationResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "1"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PENDING_REVIEW",
+              "VERIFIED",
+              "REJECTED"
+            ]
+          },
+          "reviewedByUserId": {
+            "type": "string",
+            "example": "2",
+            "nullable": true
+          },
+          "reviewedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "rejectionReason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "reviewedByUserId",
+          "reviewedAt",
+          "rejectionReason"
+        ]
+      },
+      "RejectVerificationDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Reason for rejecting the record",
+            "example": "The provided information needs additional evidence.",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      }
+    }
+  }
+}

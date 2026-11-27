@@ -287,7 +287,7 @@
         }
     },
     "setup_data": {
-        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJrNi1lZGl0b3JAZXhhbXBsZS50ZXN0Iiwicm9sZXMiOlsiRURJVE9SIl0sImlhdCI6MTc5NTUyODA0NCwiZXhwIjoxNzk1NTI4OTQ0fQ.1HY_SIdw8Kv9kbES_9jAvoGbh-i7dGM_znYBwJNI8OU",
+        "token": "[REDACTED]",
         "villageIds": [
             "10166",
             "10167",

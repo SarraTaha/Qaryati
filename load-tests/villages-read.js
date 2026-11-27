@@ -151,3 +151,22 @@ export default function (data) {
 }
 
 export { genuineErrorRate, rateLimitRate };
+
+export function handleSummary(data) {
+  const safeSummary = {
+    schema_version: 1,
+    metrics: data.metrics,
+    root_group: data.root_group,
+    state: data.state,
+  };
+
+  const outputPath =
+    __ENV.SUMMARY_PATH || "load-tests/results/read-summary.json";
+
+  const json = JSON.stringify(safeSummary, null, 2);
+
+  return {
+    stdout: json + "\n",
+    [outputPath]: json + "\n",
+  };
+}

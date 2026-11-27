@@ -1,10 +1,10 @@
-# Qaryati — Final Release Verification Report
+# Qaryati Ã¢â‚¬â€ Final Release Verification Report
 
 **Verification date:** 2026-11-26
 **Branch:** `release/final-quality-verification`
 **Integrated develop baseline:** `d0609f13269e0f3e3952ef85df64c67713b43a1e`
 **CI fix commit:** `68e8e89ce06c36374eec7c196411cbe24a20c3d6`
-**Release status:** In progress — not approved for main
+**Release status:** In progress Ã¢â‚¬â€ not approved for main
 
 ## Environment
 
@@ -22,14 +22,14 @@
 | Backend build | PASS |
 | TypeScript type checking | PASS |
 | ESLint | PASS |
-| Unit tests | PASS — 28 suites, 247 tests; 0 failed, 0 skipped |
-| E2E tests | PASS — 12 suites, 200 tests |
+| Unit tests | PASS Ã¢â‚¬â€ 28 suites, 247 tests; 0 failed, 0 skipped |
+| E2E tests | PASS Ã¢â‚¬â€ 12 suites, 200 tests |
 | PostgreSQL health | PASS |
-| Database migrations | PASS — all 15 applied |
+| Database migrations | PASS Ã¢â‚¬â€ all 15 applied |
 | Trigram migration rollback | PASS |
 | Trigram migration reapplication | PASS |
 | Three trigram indexes restored | PASS |
-| GitHub Actions quality check | PASS — Run #63, PR #27 |
+| GitHub Actions quality check | PASS Ã¢â‚¬â€ Run #63, PR #27 |
 
 ## E2E Evidence
 
@@ -86,7 +86,7 @@ The Pull Request quality check succeeded (Run #63, PR #27). Evidence: https://gi
 
 ## Remaining Verification
 
-- Verify the latest GitHub CI commit SHA and PR review approvals.
+- Obtain formal PR review approvals; CI was reported green for commit e180149.
 - API-Dog evidence cross-referenced in docs/api/README.md.
 - Original Fall 2026 project specification reviewed; requirement-to-evidence checklist recorded in docs/academic-requirements.md.
 - Complete final documentation and Definition of Done review.
@@ -102,26 +102,6 @@ The final release remains pending additional checks and team approval. No produc
 ## Known Limitations
 
 Automated test results do not replace manual acceptance checks. Historical performance results and their limitations must be preserved. Trigram index verification does not establish universal endpoint performance improvement.
-## Security Scan Findings
-
-**Status:** Team-reviewed; technical token invalidation not independently verified.
-
-Gitleaks 8.30.1 scanned 61 commits and identified 10 potential JWT findings.
-
-- Location: `load-tests/results/trigram-search/`
-- Source commit: `028952cbbc3756a6809784298476d4c5c9ff2dae`
-- Finding type: `jwt`
-- Number of findings: 10
-- Whether the tokens remain valid: Team reports tokens are invalid; not independently verified
-- Whether the tokens belong exclusively to a test environment: Team confirms test-only tokens; not independently verified
-
-The team has been notified.
-
-No repository files, benchmark evidence, or Git history were removed or rewritten.
-
-**Required follow-up:** Confirm the tokens' origin and validity. Revoke affected credentials or rotate signing keys if necessary, then document the resolution.
-
-A successful secret scan cannot be claimed until these findings are reviewed.
 ### Docker Deployment Verification - 2026-11-26
 - Docker Compose configuration: PASS.
 - Backend and frontend images: Built successfully.

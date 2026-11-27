@@ -1,4 +1,4 @@
-# Academic Requirements Verification â€” Fall 2026
+# Academic Requirements Verification
 
 Source: Qaryati â€” Advanced Software Engineering, Fall 2026,
 Dr. Amjad AbuHassan. Deadline: 2026-12-01.

@@ -226,3 +226,12 @@ Additional benchmark results and limitations are documented in Sections 11.15 an
 
 ## First ADMIN Account Bootstrap
 On a fresh database, register the intended administrator through POST /api/v1/auth/register using a strong private password. Registration creates a VIEWER and hashes the password with Argon2id. A trusted database operator must then grant ADMIN to that verified account using the existing users, roles, and user_roles tables. Never publish credentials or expose a public role-promotion endpoint. Log in again to obtain a session with the updated role.
+```sql
+BEGIN;
+INSERT INTO user_roles (user_id, role_id)
+SELECT u.id, r.id FROM users u CROSS JOIN roles r
+WHERE lower(u.email) = lower('REPLACE_WITH_VERIFIED_ADMIN_EMAIL')
+AND u.is_active = TRUE AND u.deleted_at IS NULL AND r.name = 'ADMIN'
+ON CONFLICT (user_id, role_id) DO NOTHING;
+COMMIT;
+```

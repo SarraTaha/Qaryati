@@ -486,6 +486,25 @@ indexes are structurally equivalent.
   workload.
 
 ### 11.11 Reproducibility and Evidence
+**JWT security remediation:** All ten retained benchmark JSON summaries
+(`baseline-01` through `baseline-05` and `optimized-01` through
+`optimized-05`) had their `setup_data.token` values replaced with
+`[REDACTED]`. A comparison against the original tracked files confirmed
+that all other benchmark data was preserved, including numerical metrics,
+thresholds, and historical performance evidence.
+
+For future runs, `load-tests/villages-read.js` uses `handleSummary()`
+to export a sanitized report containing metrics, root group, and state
+without `setup_data`. Set the output path using `-e SUMMARY_PATH=...`.
+The authenticated write workload uses the same safe approach.
+
+Do not use `--summary-export` or `K6_SUMMARY_EXPORT`, because these
+may produce a separate unsanitized report containing setup data.
+
+Historical Git commits remain unchanged; the original JWT findings
+and accepted residual risk are documented in
+`docs/release-verification.md`.
+
 
 The ten measured k6 summary files are stored under:
 

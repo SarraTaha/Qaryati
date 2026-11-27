@@ -1,7 +1,7 @@
 
 # ADR 007 — Optimize Village Search and Pagination
 
-- **Status:** Proposed for acceptance — performance and functional verification completed
+- **Status:** Accepted — performance and functional verification completed
 - **Date:** 2026-10-31
 - **Last updated:** 2026-11-25
 - **Decision owners:** Student Four, subject to team review
@@ -480,8 +480,7 @@ but a reliable P95 improvement has not been established.
 The measured regressions and remaining limitations are
 explicitly acknowledged.
 
-The decision remains proposed for acceptance until the
-team completes its review.
+The team reviewed and accepted this decision.
 
 ## References
 

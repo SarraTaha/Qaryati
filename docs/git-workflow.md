@@ -87,3 +87,40 @@ Ownership coordinates work but does not create silos. Each member reviews anothe
 | History, heritage, landmarks, economy, facilities, frontend integration | Afnan Issam Farouq Ratroot (`@afnan123439`) | Shireen |
 
 Testing, documentation, performance work, and final integration are shared responsibilities.
+
+## Actual Contributions During Final Optimization and Release
+
+The original four-member ownership model above remains unchanged.
+The following table records actual cross-functional contributions
+supported by Git history, rather than assigning exclusive ownership.
+
+| Contributor | Verified contributions | Commit evidence |
+|---|---|---|
+| Sarra Taha (`@SarraTaha`) | Village search optimization, trigram indexes, performance tests, Docker readiness | `028952c`, `a7dc0a0`, `1098a7c` |
+| Marah (`@Marah30`) | Sources provenance, write-load verification, SQL execution-plan and deployment checks | `1c2b90e`, `314baea`, `7a26316` |
+| Shireen Fathi (`@s12323530-source`) | Verification workflow, geocoding, release CI correction, JWT redaction and release documentation | `bd10481`, `717ea4d`, `68e8e89`, `2a2e001` |
+| Afnan Issam Farouq Ratroot (`@afnan123439`) | Population conflict resolution, audit coverage, API-Dog verification, architecture and documentation review | `b2e5c45`, `30275f9`, `9f96913` |
+
+Relevant merged PRs visible in Git history include #22, #23, #24, #25, and #26.
+Final verification work is tracked in PR #27.
+Merge commits establish integration history, not independent proof of approval.
+Reviewer identities and explicit approvals must be verified from GitHub PR records.
+
+### Pull Request Integration Evidence
+
+The following merged Pull Requests are confirmed by Git merge commits:
+
+| PR | Merge commit | Recorded merger |
+|---|---|---|
+| #26 | `d0609f1` | Afnan |
+| #25 | `17f0abd` | Afnan |
+| #24 | `f5de655` | Sarra |
+| #23 | `645be1f` | Sarra |
+| #22 | `3de8b67` | Afnan |
+| #21 | `cb6f40f` | Afnan |
+| #20 | `a4d8d8e` | Shireen |
+| #19 | `de7d892` | Marah |
+
+Source: `git log origin/develop --merges`.
+These commits prove integration, not formal GitHub review approval.
+Formal review and approval evidence must be verified separately.

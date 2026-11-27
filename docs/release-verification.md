@@ -125,3 +125,17 @@ A successful secret scan cannot be claimed until these findings are reviewed.
 
 ### Security Risk Acceptance
 The team security owner or lead explicitly accepted the residual risk associated with the 10 historical JWT findings. The team reports these tokens are test-only and invalid; their invalidation was not independently verified. Findings remain documented for traceability.
+
+## Functional Evidence Mapping
+
+| Requirement | Existing evidence |
+|---|---|
+| Authentication and refresh-token rotation | `backend/test/auth.e2e-spec.ts`, login, protected profile, token rotation and logout test |
+| RBAC | `backend/test/auth.e2e-spec.ts`, admin authorization; `backend/src/auth/roles.guard.spec.ts` |
+| Arabic and English search | `backend/test/villages.e2e-spec.ts`, Arabic and English village-name searches |
+| Filtering and pagination | `backend/test/villages.e2e-spec.ts`, governorate filtering, page boundaries, sorting |
+| Audit logging | `backend/test/domain-audit.e2e-spec.ts`, CREATE/UPDATE actor and values |
+| Validation and errors | `backend/test/auth.e2e-spec.ts`, password and duplicate-email cases; `backend/test/villages.e2e-spec.ts`, 401/403/404/422 cases |
+| Database constraints | `backend/test/villages.e2e-spec.ts`, duplicate alternative-name conflict; `backend/test/auth.e2e-spec.ts`, concurrent duplicate registration |
+
+Evidence: 247 unit tests and 200 E2E tests passed during release verification. API-Dog evidence remains to be cross-referenced if available.

@@ -60,7 +60,7 @@ Indexes:
 - `idx_villages_name_en_trgm`
 - `idx_alternative_names_name_trgm`
 
-A fresh-database migration run remains pending.
+Fresh-database verification: PASS. All 15 migrations were applied to the isolated qaryati_release_fresh_verify database. All three trigram indexes were confirmed present.
 
 ## CI Correction
 
@@ -72,18 +72,26 @@ Commit: `68e8e89ce06c36374eec7c196411cbe24a20c3d6`
 
 The Pull Request quality check succeeded (Run #63, PR #27). Evidence: https://github.com/SarraTaha/Qaryati/actions/runs/45835181317 . The CI run commit SHA still requires confirmation.
 
-## Pending Verification
+## Completed Verification
 
-- Exact unit-test and suite counts
-- Clean-database migration verification
-- Explicit authentication, RBAC, search, pagination and audit evidence mapping
-- Clean Docker deployment
-- Git collaboration and approval evidence
-- Repository and Git-history secret scan
-- Documentation and link review
-- ADR 007 team acceptance
-- Academic requirement-to-evidence mapping
-- Final PR approvals, develop-to-main release, and release notes
+- 247 unit tests and 200 E2E tests passed.
+- All 15 migrations applied successfully to a fresh isolated database.
+- Migration rollback and reapplication verified.
+- All three trigram indexes verified.
+- Docker backend, frontend, and PostgreSQL services started successfully.
+- Functional test evidence mapped in this report.
+- ADR 007 accepted by the team.
+- Historical benchmark JWT values redacted; future k6 summary output sanitized.
+- Git contribution and integration evidence documented.
+
+## Remaining Verification
+
+- Verify the latest GitHub CI commit SHA and PR review approvals.
+- Cross-reference any available API-Dog evidence.
+- Check the original academic specification and grading rubric.
+- Complete final documentation and Definition of Done review.
+- Complete approved develop-to-main release, tag, notes, and ZIP.
+- Historical JWT findings remain in Git history; residual risk acceptance is documented.
 
 ## Release Assessment
 

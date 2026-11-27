@@ -279,3 +279,6 @@ Detailed results and verification evidence are available in the performance repo
 ## Release Verification
 
 [Final Release Verification Report](docs/release-verification.md)
+
+## First ADMIN Account Bootstrap
+See [Deployment Guide](docs/deployment.md#first-admin-account-bootstrap) for secure administrator setup. No default credentials are provided.

@@ -87,8 +87,8 @@ The Pull Request quality check succeeded (Run #63, PR #27). Evidence: https://gi
 ## Remaining Verification
 
 - Verify the latest GitHub CI commit SHA and PR review approvals.
-- Cross-reference any available API-Dog evidence.
-- Check the original academic specification and grading rubric.
+- API-Dog evidence cross-referenced in docs/api/README.md.
+- Original Fall 2026 project specification reviewed; requirement-to-evidence checklist recorded in docs/academic-requirements.md.
 - Complete final documentation and Definition of Done review.
 - Complete approved develop-to-main release, tag, notes, and ZIP.
 - Historical JWT findings remain in Git history; residual risk acceptance is documented.
@@ -131,6 +131,18 @@ A successful secret scan cannot be claimed until these findings are reviewed.
 - API smoke test: HTTP 401 Unauthorized on protected /api/v1/villages (expected without authentication).
 
 
+### Historical JWT Investigation and Remediation
+
+- All 10 findings were associated with the isolated k6 test account `k6-editor@example.test`.
+- The JWT claims indicate a lifetime of 900 seconds (15 minutes).
+- All 10 tokens expired on November 24, 2026, according to their `exp` claims.
+- The JWT strategy enforces expiration (`ignoreExpiration: false`).
+- JWT signatures were not independently verified.
+- Token values were redacted from all 10 tracked benchmark JSON files.
+- The original benchmark metrics and thresholds were preserved.
+- `load-tests/villages-read.js` now uses `handleSummary()` to exclude `setup_data` from its generated reports.
+- Historical Git commits were preserved; no history rewriting was performed.
+- Residual security risk acceptance is recorded below.
 ### Security Risk Acceptance
 The team security owner or lead explicitly accepted the residual risk associated with the 10 historical JWT findings. The team reports these tokens are test-only and invalid; their invalidation was not independently verified. Findings remain documented for traceability.
 
@@ -146,4 +158,4 @@ The team security owner or lead explicitly accepted the residual risk associated
 | Validation and errors | `backend/test/auth.e2e-spec.ts`, password and duplicate-email cases; `backend/test/villages.e2e-spec.ts`, 401/403/404/422 cases |
 | Database constraints | `backend/test/villages.e2e-spec.ts`, duplicate alternative-name conflict; `backend/test/auth.e2e-spec.ts`, concurrent duplicate registration |
 
-Evidence: 247 unit tests and 200 E2E tests passed during release verification. API-Dog evidence remains to be cross-referenced if available.
+Evidence: 247 unit tests and 200 E2E tests passed during release verification. API-Dog verification evidence is documented in docs/api/README.md.

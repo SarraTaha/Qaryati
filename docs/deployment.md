@@ -223,3 +223,6 @@ The deployment verification confirms successful local container startup, automat
 It does not establish complete frontend functionality, exhaustive API authorization coverage, production capacity, or production security readiness. Village update authorization and alternative-name search were not exercised in this Docker functional verification. Formal team acceptance remains pending.
 
 Additional benchmark results and limitations are documented in Sections 11.15 and 11.16 of the [Performance Optimization Report](performance-report.md).
+
+## First ADMIN Account Bootstrap
+On a fresh database, register the intended administrator through POST /api/v1/auth/register using a strong private password. Registration creates a VIEWER and hashes the password with Argon2id. A trusted database operator must then grant ADMIN to that verified account using the existing users, roles, and user_roles tables. Never publish credentials or expose a public role-promotion endpoint. Log in again to obtain a session with the updated role.

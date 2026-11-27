@@ -1,6 +1,6 @@
-# Academic Requirements Verification — Fall 2026
+# Academic Requirements Verification â€” Fall 2026
 
-Source: Qaryati — Advanced Software Engineering, Fall 2026,
+Source: Qaryati â€” Advanced Software Engineering, Fall 2026,
 Dr. Amjad AbuHassan. Deadline: 2026-12-01.
 
 | Mandatory requirement | Repository evidence | Verification status |
@@ -16,7 +16,7 @@ Dr. Amjad AbuHassan. Deadline: 2026-12-01.
 | Authentication, RBAC and security | `backend/test/auth.e2e-spec.ts`, `docs/security.md` | Tested; historical JWT risk documented |
 | Relational database, ORM, migrations | `backend/src/database/`, `docs/database/erd.md` | Tested; 15 fresh migrations |
 | Raw SQL and indexing decisions | `backend/src/villages/`, `docs/performance-report.md`, ADR 007 | Evidence available |
-| Versioned REST API and validation | `backend/test/`, `docs/api/openapi.json`, `docs/api-conventions.md` | Tested; documentation parity not fully verified |
+| Versioned REST API and validation | `backend/test/`, `docs/api/openapi.json`, `docs/api-conventions.md` | Tested; independent audit confirmed regenerated OpenAPI matches committed specification |
 | Docker deployment | `docker-compose.yml`, `docs/deployment.md` | Verified |
 | Read-heavy and authenticated write-load tests | `load-tests/`, `docs/performance-report.md` | Evidence available |
 | Architecture and engineering decisions | `docs/architecture.md`, `docs/adr/` | Seven ADR files present |

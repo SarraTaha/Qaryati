@@ -50,13 +50,13 @@ The initial performance baseline was recorded on October 26, 2026, before the ex
 Read workload:
 
 ```powershell
-k6 run -e VUS=10 -e DURATION=2m --summary-export=load-tests/results/read-baseline.json load-tests/villages-read.js
+k6 run -e VUS=10 -e DURATION=2m -e SUMMARY_PATH=load-tests/results/read-baseline.json load-tests/villages-read.js
 ```
 
 Write workload:
 
 ```powershell
-k6 run -e VUS=3 -e DURATION=1m -e RUN_ID=baseline-premerge --summary-export=load-tests/results/write-baseline.json load-tests/villages-write.js
+k6 run -e VUS=3 -e DURATION=1m -e RUN_ID=baseline-premerge -e SUMMARY_PATH=load-tests/results/write-baseline.json load-tests/villages-write.js
 ```
 
 ### Why This Baseline Is Invalid for Performance Comparison

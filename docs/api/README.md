@@ -79,11 +79,3 @@ PowerShell test returned 200.
 The web client reported a CORS error on localhost. The desktop client reached
 the same URL successfully. Keep the test database isolated and redact tokens
 and passwords from any screenshots.
-
-## Student 4 handover
-
-Use the generated OpenAPI contract and the isolated database instructions
-above for API verification. Read the [testing strategy](../engineering-decisions.md)
-for the serial E2E command and local results. Preserve the existing performance
-evidence in the [performance report](../performance-report.md). Before release,
-verify the GitHub checks and team review on PR #26.

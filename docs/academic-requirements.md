@@ -1,6 +1,6 @@
 # Academic Requirements Verification
 
-Source: Qaryati â€” Advanced Software Engineering, Fall 2026,
+Source: Qaryati — Advanced Software Engineering, Fall 2026,
 Dr. Amjad AbuHassan. Deadline: 2026-12-01.
 
 | Mandatory requirement | Repository evidence | Verification status |
@@ -20,8 +20,8 @@ Dr. Amjad AbuHassan. Deadline: 2026-12-01.
 | Docker deployment | `docker-compose.yml`, `docs/deployment.md` | Verified |
 | Read-heavy and authenticated write-load tests | `load-tests/`, `docs/performance-report.md` | Evidence available |
 | Architecture and engineering decisions | `docs/architecture.md`, `docs/adr/` | Seven ADR files present |
-| Git workflow and contributions | `docs/git-workflow.md` | Commits and PR merges documented; review approvals pending |
+| Git workflow and contributions | `docs/git-workflow.md` | Commits, PR merges and recorded approvals documented; review exceptions disclosed |
 | API-Dog or equivalent documentation | `docs/api/openapi.json`, docs/api/README.md (Apidog verification, November 25-26, 2026) | Documented and verified |
-| Final approved release | PR #27 | Pending merge, release tag and archive |
+| Final approved release | PR #28, `v1.0.0`, `docs/release-verification.md` | Merged, tagged, published and archived |
 
-This checklist distinguishes verified evidence from items requiring final review.
+This checklist records available verification evidence and does not guarantee full rubric compliance.

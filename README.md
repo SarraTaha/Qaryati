@@ -60,7 +60,7 @@ See [Security](docs/security.md) for the implemented controls and known limitati
 
 ### Prerequisites
 
-- Node.js 22 or newer
+- Node.js 22 or newer (Node.js 24 is used by Docker and CI and is recommended for reproducibility)
 - pnpm
 - Docker Desktop with the Docker Engine running
 
@@ -149,12 +149,15 @@ explicit recovery plan.
 
 **Previous response:**
 
+```json
 [
   { "id": "1", "nameAr": "بيت أمر" }
 ]
+```
 
 **New response:**
 
+```json
 {
   "items": [
     { "id": "1", "nameAr": "بيت أمر" }
@@ -164,6 +167,7 @@ explicit recovery plan.
   "total": 1,
   "totalPages": 1
 }
+```
 
 **Query parameters:**
 - `search`: Arabic, English, and alternative village names.
@@ -272,7 +276,7 @@ Local repository-level verification has passed, including backend and frontend b
 
 Independent local SQL execution-plan verification has also been completed through 60 measurements on PostgreSQL 17.
 
-Clean Docker deployment, database migrations, health checks, and rate limiting have been verified. Docker-specific functional verification covering authentication, role-based authorization, village creation, and Arabic and English village search has also been completed successfully. Final team acceptance remains pending.
+Clean Docker deployment, database migrations, health checks, and rate limiting have been verified. Docker-specific functional verification covering authentication, role-based authorization, village creation, and Arabic and English village search has also been completed successfully. The academic release v1.0.0 was published after the approved main integration (PR #28). See `docs/release-verification.md` for release evidence and limitations.
 
 Detailed results and verification evidence are available in the performance report and deployment guide.
 

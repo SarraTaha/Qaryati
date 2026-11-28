@@ -479,7 +479,7 @@ indexes are structurally equivalent.
 
 - At the time of this experiment, authenticated write-load verification
   was pending. It has since been completed as documented in Section 11.14.
-  Broader release verification remains pending.
+  Broader release verification was subsequently completed for the academic v1.0.0 release; see `docs/release-verification.md` for evidence and limitations.
 
 - These results do not constitute production-level performance
   guarantees or statistical proof of improvement under every

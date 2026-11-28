@@ -1,10 +1,10 @@
-# Qaryati Ã¢â‚¬â€ Final Release Verification Report
+# Qaryati — Final Release Verification Report
 
 **Verification date:** 2026-11-26
 **Branch:** `release/final-quality-verification`
 **Integrated develop baseline:** `d0609f13269e0f3e3952ef85df64c67713b43a1e`
 **CI fix commit:** `68e8e89ce06c36374eec7c196411cbe24a20c3d6`
-**Release status:** In progress Ã¢â‚¬â€ not approved for main
+**Release status:** v1.0.0 published on 2026-11-27; academic submission release
 
 ## Environment
 
@@ -22,14 +22,14 @@
 | Backend build | PASS |
 | TypeScript type checking | PASS |
 | ESLint | PASS |
-| Unit tests | PASS Ã¢â‚¬â€ 28 suites, 247 tests; 0 failed, 0 skipped |
-| E2E tests | PASS Ã¢â‚¬â€ 12 suites, 200 tests |
+| Unit tests | PASS — 28 suites, 247 tests; 0 failed, 0 skipped |
+| E2E tests | PASS — 12 suites, 200 tests |
 | PostgreSQL health | PASS |
-| Database migrations | PASS Ã¢â‚¬â€ all 15 applied |
+| Database migrations | PASS — all 15 applied |
 | Trigram migration rollback | PASS |
 | Trigram migration reapplication | PASS |
 | Three trigram indexes restored | PASS |
-| GitHub Actions quality check | PASS Ã¢â‚¬â€ Run #63, PR #27 |
+| GitHub Actions quality check | PASS — Run #63, PR #27 |
 
 ## E2E Evidence
 
@@ -84,20 +84,21 @@ The Pull Request quality check succeeded (Run #63, PR #27). Evidence: https://gi
 - Historical benchmark JWT values redacted; future k6 summary output sanitized.
 - Git contribution and integration evidence documented.
 
-## Remaining Verification
+## Final Release Evidence
 
-- Obtain formal PR review approvals; CI was reported green for commit e180149.
-- API-Dog evidence cross-referenced in docs/api/README.md.
-- Original Fall 2026 project specification reviewed; requirement-to-evidence checklist recorded in docs/academic-requirements.md.
-- Complete final documentation and Definition of Done review.
-- Complete approved develop-to-main release, tag, notes, and ZIP.
+- PR #27 merged into develop; PR #29 reconciled main history.
+- PR #28 merged develop into main after approval and passing CI checks.
+- [v1.0.0 release](https://github.com/SarraTaha/Qaryati/releases/tag/v1.0.0) published on 2026-11-27, targeting commit `29905c7cb41d2eb0bc5a27063ed14db208d30827`.
+- `Qaryati-v1.0.0.zip` was generated from the release tag.
+- API-Dog evidence is cross-referenced in `docs/api/README.md`; academic requirements are mapped in `docs/academic-requirements.md`.
+- Review evidence and exceptions are recorded in `docs/git-workflow.md`.
 - Historical JWT findings remain in Git history; residual risk acceptance is documented.
 
 ## Release Assessment
 
 Automated quality checks and the tested migration rollback/reapplication succeeded.
 
-The final release remains pending additional checks and team approval. No production-readiness or full academic-compliance claim is made.
+The academic release v1.0.0 was published following approved integration into main. This does not establish production readiness, unanimous team acceptance, or full academic compliance.
 
 ## Known Limitations
 

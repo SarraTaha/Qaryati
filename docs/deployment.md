@@ -220,7 +220,7 @@ All executed functional checks passed. Test accounts and village records were cr
 
 The deployment verification confirms successful local container startup, automatic migration execution, database connectivity, frontend HTTP availability, rate-limit enforcement, authentication, tested role-based access controls, village creation authorization, and Arabic and English paginated village search.
 
-It does not establish complete frontend functionality, exhaustive API authorization coverage, production capacity, or production security readiness. Village update authorization and alternative-name search were not exercised in this Docker functional verification. Formal team acceptance remains pending.
+It does not establish complete frontend functionality, exhaustive API authorization coverage, production capacity, or production security readiness. Village update authorization and alternative-name search were not exercised in this Docker functional verification. The academic release was subsequently published as v1.0.0 after approved integration into main; this does not expand the Docker verification scope.
 
 Additional benchmark results and limitations are documented in Sections 11.15 and 11.16 of the [Performance Optimization Report](performance-report.md).
 

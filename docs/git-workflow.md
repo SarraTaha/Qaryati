@@ -102,9 +102,9 @@ supported by Git history, rather than assigning exclusive ownership.
 | Afnan Issam Farouq Ratroot (`@afnan123439`) | Population conflict resolution, audit coverage, API-Dog verification, architecture and documentation review | `b2e5c45`, `30275f9`, `9f96913` |
 
 Relevant merged PRs visible in Git history include #22, #23, #24, #25, and #26.
-Final verification work is tracked in PR #27.
+Final verification work was merged in PR #27; PR #29 reconciled branch history and PR #28 integrated the final release into main.
 Merge commits establish integration history, not independent proof of approval.
-Reviewer identities and explicit approvals must be verified from GitHub PR records.
+Recorded approvals and review exceptions are listed below.
 
 ### Pull Request Integration Evidence
 
@@ -123,4 +123,15 @@ The following merged Pull Requests are confirmed by Git merge commits:
 
 Source: `git log origin/develop --merges`.
 These commits prove integration, not formal GitHub review approval.
-Formal review and approval evidence must be verified separately.
+### Final Release Review Evidence
+
+| PR | Recorded approval | Review status |
+|---|---|---|
+| [#24](https://github.com/SarraTaha/Qaryati/pull/24) | `Marah30` | Approved; merged |
+| [#25](https://github.com/SarraTaha/Qaryati/pull/25) | None visible | Merged by `afnan123439`; no formal approval recorded in the reviewed PR view |
+| [#26](https://github.com/SarraTaha/Qaryati/pull/26) | `SarraTaha` | Earlier approval visible; later commits and pending reviewer indicators mean final-revision approval is not confirmed |
+| [#27](https://github.com/SarraTaha/Qaryati/pull/27) | `SarraTaha` | Approved; merged |
+| [#29](https://github.com/SarraTaha/Qaryati/pull/29) | `s12323530-source` | Approved; merged |
+| [#28](https://github.com/SarraTaha/Qaryati/pull/28) | `s12323530-source` | Approved; merged into main |
+
+The table records observed GitHub review evidence, not unanimous approval or proof that every historical PR followed the review policy. The final release was published as [v1.0.0](https://github.com/SarraTaha/Qaryati/releases/tag/v1.0.0) on 2026-11-27.
